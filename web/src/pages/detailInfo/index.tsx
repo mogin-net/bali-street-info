@@ -109,7 +109,9 @@ function DetailInfo() {
       : report.isCarForbidden
         ? "Tidak dapat dilewati"
         : "Dapat dilewati",
-    description: report.description || "Tidak ada deskripsi tambahan.",
+    description:
+      report.description ||
+      "Jalan ini ditutup karena ada " + report.category + ".",
   };
 
   const submitConfirmation = async (isStillClosed: boolean) => {

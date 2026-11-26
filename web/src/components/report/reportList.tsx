@@ -499,7 +499,7 @@ const ReportList = ({
 
             <Textarea
               name="description"
-              placeholder="Tulis deskripsi masalah dengan singkat dan jelas..."
+              placeholder="Tulis alasan penutupan jalan dengan singkat dan jelas..."
               maxLength={280}
               className="report-form__description-input"
             />
