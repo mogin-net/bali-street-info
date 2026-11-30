@@ -20,6 +20,7 @@ export type InfoContentBlock =
 export interface InfoSection {
   id: string;
   title: string;
+  variant?: "information" | "warning";
   content: InfoContentBlock[];
 }
 
@@ -149,14 +150,42 @@ export const infoSections: InfoSection[] = [
   },
   {
     id: "application",
-    title: "Informasi Aplikasi",
+    title: "Data & Lisensi",
+    variant: "information",
     content: [
       {
         type: "paragraph",
         content: [
           {
             type: "text",
-            text: "[Tambahkan informasi aplikasi di sini.]",
+            text: "Data ruas jalan dan informasi geografis berasal dari ",
+          },
+          {
+            type: "link",
+            text: "OpenStreetMap",
+            href: "https://www.openstreetmap.org/",
+          },
+          { type: "text", text: ", © kontributor OpenStreetMap, berlisensi " },
+          {
+            type: "link",
+            text: "Open Database License (ODbL)",
+            href: "https://www.openstreetmap.org/copyright",
+          },
+          { type: "text", text: ". Peta memakai pustaka " },
+          {
+            type: "link",
+            text: "Leaflet",
+            href: "https://leafletjs.com/",
+          },
+          { type: "text", text: " berlisensi BSD-2-Clause." },
+        ],
+      },
+      {
+        type: "paragraph",
+        content: [
+          {
+            type: "text",
+            text: "Pengguna mengirim informasi penutupan jalan, lokasi, deskripsi laporan, dan konfirmasi status jalan. Aplikasi menampilkan data itu secara publik agar pengguna lain tahu kondisi jalan di wilayah Sanur.",
           },
         ],
       },
@@ -165,13 +194,50 @@ export const infoSections: InfoSection[] = [
   {
     id: "disclaimer",
     title: "Penafian",
+    variant: "warning",
     content: [
       {
         type: "paragraph",
         content: [
           {
             type: "text",
-            text: "[Tambahkan penafian di sini.]",
+            text: "Peta Penutupan Jalan Sanur adalah aplikasi web independen dan gratis untuk informasi umum. Pemerintah, kepolisian, dinas perhubungan, dan instansi berwenang lain tidak mengelola, mendukung, atau berafiliasi dengan aplikasi ini.",
+          },
+        ],
+      },
+      {
+        type: "paragraph",
+        content: [
+          {
+            type: "text",
+            text: "Laporan dan konfirmasi pengguna menjadi sumber informasi penutupan jalan. Jumlah konfirmasi \"masih ditutup\" atau \"sudah dibuka\" mencerminkan masukan pengguna, bukan verifikasi pihak berwenang. Informasi bisa tidak lengkap, usang, atau berbeda dari kondisi di lapangan.",
+          },
+        ],
+      },
+      {
+        type: "paragraph",
+        content: [
+          {
+            type: "text",
+            text: "Pengembang tidak menjamin akurasi lokasi, status penutupan, alasan penutupan, atau perkiraan waktu pembukaan jalan. Patuhi rambu lalu lintas dan arahan petugas, dan perhatikan kondisi di lapangan. Jangan jadikan aplikasi ini satu-satunya dasar untuk memilih rute atau mengambil keputusan di perjalanan.",
+          },
+        ],
+      },
+      {
+        type: "paragraph",
+        content: [
+          {
+            type: "text",
+            text: "Aplikasi tersedia \"sebagaimana adanya\" tanpa jaminan apa pun. Sejauh hukum mengizinkan, pengembang dan pengelola tidak bertanggung jawab atas kerugian, kerusakan, keterlambatan, biaya, atau ketidaknyamanan akibat penggunaan aplikasi atau ketergantungan pada informasinya.",
+          },
+        ],
+      },
+      {
+        type: "paragraph",
+        content: [
+          {
+            type: "text",
+            text: "Dengan memakai aplikasi ini, Anda menyetujui ketentuan dan batasan di atas.",
           },
         ],
       },

@@ -1,5 +1,5 @@
 import { Fragment, useEffect, type ReactNode } from "react";
-import { Check, X } from "lucide-react";
+import { Check, Info, TriangleAlert, X } from "lucide-react";
 import type { InfoContentBlock, InfoInlineContent } from "./infoContent";
 import { infoSections } from "./infoContent";
 import "../../components/report/partials/reportPopup.css";
@@ -135,13 +135,25 @@ const InfoPopup = ({ open, onClose }: InfoPopupProps) => {
           {infoSections.map((section) => (
             <section
               aria-labelledby={`about-info-section-${section.id}`}
-              className="about-info-popup__section"
+              className={`about-info-popup__section${section.variant ? ` about-info-popup__section--${section.variant}` : ""}`}
               key={section.id}
             >
               <h3
-                className="about-info-popup__section-title"
+                className={`about-info-popup__section-title${section.variant ? ` about-info-popup__section-title--${section.variant}` : ""}`}
                 id={`about-info-section-${section.id}`}
               >
+                {section.variant === "information" && (
+                  <Info
+                    aria-hidden="true"
+                    className="about-info-popup__section-title-icon about-info-popup__section-title-icon--information"
+                  />
+                )}
+                {section.variant === "warning" && (
+                  <TriangleAlert
+                    aria-hidden="true"
+                    className="about-info-popup__section-title-icon about-info-popup__section-title-icon--warning"
+                  />
+                )}
                 {section.title}
               </h3>
               {section.content.map(renderContentBlock)}
