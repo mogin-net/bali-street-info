@@ -37,6 +37,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import InfoPopup from "../about/infoPopup";
 // import { mockReports } from "./data";
 import {
   getHomeRoadSegments,
@@ -106,6 +107,7 @@ function Home() {
 
   const [activeCategory, setActiveCategory] = useState<Category>("Semua");
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
+  const [isInfoPopupOpen, setIsInfoPopupOpen] = useState(false);
 
   const [roadSegments, setRoadSegments] = useState<HomeRoadSegment[]>([]);
   const [isLoadingReports, setIsLoadingReports] = useState(true);
@@ -654,12 +656,14 @@ function Home() {
             </p>
           </div>
 
+          {/* Info Web */}
           <Button
             type="button"
             variant="ghost"
             size="icon"
             aria-label="Informasi aplikasi"
             className="size-9 shrink-0 rounded-full text-[#191919] hover:bg-[#F3F3F3]"
+            onClick={() => setIsInfoPopupOpen(true)}
           >
             <Info size={19} />
           </Button>
@@ -832,6 +836,11 @@ function Home() {
           </div>
         </div>
       </section>
+
+      <InfoPopup
+        open={isInfoPopupOpen}
+        onClose={() => setIsInfoPopupOpen(false)}
+      />
 
       <Outlet />
     </main>

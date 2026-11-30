@@ -494,7 +494,7 @@ const ReportList = ({
           {/* DESKRIPSI OPSIONAL */}
           <div className="report-form__section">
             <label className="report-form__section-label">
-              Deskripsi Masalah
+              Deskripsi Masalah (Opsional)
             </label>
 
             <Textarea
