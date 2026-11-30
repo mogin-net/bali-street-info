@@ -1,3 +1,4 @@
+import { useLanguage } from "@/i18n";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { getReportErrorMessage, submitReport } from "@/services/reportService";
@@ -75,6 +76,7 @@ const ReportList = ({
   routePreviewError,
   onOpenLocation,
 }: ReportFormProps) => {
+  const { t } = useLanguage();
   const navigate = useNavigate();
 
   // STATE POPUP
@@ -263,19 +265,20 @@ const ReportList = ({
             )}
             {routePreview && (
               <p className="text-xs text-gray-500" role="status">
-                Titik menempel ke jalan: awal {routePreview.start_snap_distance_m.toFixed(1)} m,
-                akhir {routePreview.end_snap_distance_m.toFixed(1)} m. Panjang jalur sekitar {Math.round(routePreview.route_length_m)} m.
+                {t("Titik menempel ke jalan: awal {start} m, akhir {end} m. Panjang jalur sekitar {length} m.")
+                  .replace("{start}", routePreview.start_snap_distance_m.toFixed(1))
+                  .replace("{end}", routePreview.end_snap_distance_m.toFixed(1))
+                  .replace("{length}", String(Math.round(routePreview.route_length_m)))}
               </p>
             )}
             {routePreviewError && (
-              <p className="text-xs text-red-600" role="alert">{routePreviewError}</p>
+              <p className="text-xs text-red-600" role="alert">{t(routePreviewError)}</p>
             )}
           </div>
 
           {/* LOKASI JALAN */}
           <div className="space-y-2">
-            <label className="text-xs font-semibold">
-              Lokasi Jalan <span className="text-red-500">*</span>
+            <label className="text-xs font-semibold">{t("Lokasi Jalan")}<span className="text-red-500">*</span>
             </label>
 
             {!(startPoint && endPoint) && (
@@ -286,11 +289,22 @@ const ReportList = ({
               >
                 <MapPin className="size-5 shrink-0 text-gray-500" />
 
-                <span className="flex-1 text-xs text-gray-500">
-                  Klik untuk pilih lokasi penutupan
-                </span>
+                <span className="flex-1 text-xs text-gray-500">{t("Klik untuk pilih lokasi penutupan")}</span>
 
-                <span className="text-xs text-gray-400">◎</span>
+                <span className="text-xs text-gray-400" aria-hidden="true">
+                  <svg
+                    width="1em"
+                    height="1em"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    className="inline-block align-middle"
+                  >
+                    <circle cx="12" cy="12" r="10" />
+                    <circle cx="12" cy="12" r="5" />
+                  </svg>
+                </span>
               </button>
             )}
 
@@ -305,24 +319,24 @@ const ReportList = ({
 
                 <div className="min-w-0 flex-1 space-y-3">
                   <div>
-                    <p className="text-xs font-semibold">Titik Awal</p>
+                    <p className="text-xs font-semibold">{t("Titik Awal")}</p>
                     <p className="break-all text-[11px] text-gray-500">
                       {isResolvingStart
-                        ? "Mencari nama jalan..."
+                        ? t("Mencari nama jalan...")
                         : startStreetLookupFailed
-                          ? "Nama jalan gagal diperiksa"
-                          : (startStreetName ?? "Nama jalan tidak ditemukan")}
+                          ? t("Nama jalan gagal diperiksa")
+                          : (startStreetName ?? t("Nama jalan tidak ditemukan"))}
                     </p>
                   </div>
 
                   <div>
-                    <p className="text-xs font-semibold">Titik Akhir</p>
+                    <p className="text-xs font-semibold">{t("Titik Akhir")}</p>
                     <p className="break-all text-[11px] text-gray-500">
                       {isResolvingEnd
-                        ? "Mencari nama jalan..."
+                        ? t("Mencari nama jalan...")
                         : endStreetLookupFailed
-                          ? "Nama jalan gagal diperiksa"
-                          : (endStreetName ?? "Nama jalan tidak ditemukan")}
+                          ? t("Nama jalan gagal diperiksa")
+                          : (endStreetName ?? t("Nama jalan tidak ditemukan"))}
                     </p>
                   </div>
                 </div>
@@ -333,13 +347,10 @@ const ReportList = ({
           {/* KATEGORI */}
           <div className="space-y-2">
             <div>
-              <label className="text-xs font-semibold">
-                Kategori <span className="text-red-500">*</span>
+              <label className="text-xs font-semibold">{t("Kategori")}<span className="text-red-500">*</span>
               </label>
 
-              <p className="text-[11px] text-gray-400">
-                Pilih penyebab penutupan jalan yang terjadi di lokasi ini.
-              </p>
+              <p className="text-[11px] text-gray-400">{t("Pilih penyebab penutupan jalan yang terjadi di lokasi ini.")}</p>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
@@ -356,7 +367,7 @@ const ReportList = ({
                 <Construction className="size-6 shrink-0" />
 
                 <span>
-                  <span className="block text-xs font-semibold">Perbaikan</span>
+                  <span className="block text-xs font-semibold">{t("Perbaikan")}</span>
                 </span>
               </label>
 
@@ -372,7 +383,7 @@ const ReportList = ({
                 <Ticket className="size-6 shrink-0" />
 
                 <span>
-                  <span className="block text-xs font-semibold">Upacara</span>
+                  <span className="block text-xs font-semibold">{t("Upacara")}</span>
                 </span>
               </label>
 
@@ -388,7 +399,7 @@ const ReportList = ({
                 <SquareExclamationPoint className="size-6 shrink-0" />
 
                 <span>
-                  <span className="block text-xs font-semibold">Bencana</span>
+                  <span className="block text-xs font-semibold">{t("Bencana")}</span>
                 </span>
               </label>
 
@@ -404,7 +415,7 @@ const ReportList = ({
                 <SportShoe className="size-6 shrink-0" />
 
                 <span>
-                  <span className="block text-xs font-semibold">Event</span>
+                  <span className="block text-xs font-semibold">{t("Event")}</span>
                 </span>
               </label>
 
@@ -420,7 +431,7 @@ const ReportList = ({
                 <ListPlus className="size-6 shrink-0" />
 
                 <span>
-                  <span className="block text-xs font-semibold">Lainnya</span>
+                  <span className="block text-xs font-semibold">{t("Lainnya")}</span>
                 </span>
               </label>
             </div>
@@ -429,13 +440,10 @@ const ReportList = ({
           {/* AKSES KENDARAAN */}
           <div className="space-y-2">
             <div>
-              <label className="text-xs font-semibold">
-                Akses Kendaraan <span className="text-red-500">*</span>
+              <label className="text-xs font-semibold">{t("Akses Kendaraan")}<span className="text-red-500">*</span>
               </label>
 
-              <p className="text-[11px] text-gray-400">
-                Pilih kendaraan yang tidak dapat melewati jalan ini.
-              </p>
+              <p className="text-[11px] text-gray-400">{t("Pilih kendaraan yang tidak dapat melewati jalan ini.")}</p>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
@@ -452,11 +460,9 @@ const ReportList = ({
                 <CarFront className="size-6 shrink-0" />
 
                 <span>
-                  <span className="block text-xs font-semibold">Mobil</span>
+                  <span className="block text-xs font-semibold">{t("Mobil")}</span>
 
-                  <span className="block text-[10px] text-gray-500">
-                    Dilarang lewat
-                  </span>
+                  <span className="block text-[10px] text-gray-500">{t("Dilarang lewat")}</span>
                 </span>
               </label>
 
@@ -473,11 +479,9 @@ const ReportList = ({
                 <Motorbike className="size-6 shrink-0" />
 
                 <span>
-                  <span className="block text-xs font-semibold">Motor</span>
+                  <span className="block text-xs font-semibold">{t("Motor")}</span>
 
-                  <span className="block text-[10px] text-gray-500">
-                    Dilarang lewat
-                  </span>
+                  <span className="block text-[10px] text-gray-500">{t("Dilarang lewat")}</span>
                 </span>
               </label>
             </div>
@@ -485,11 +489,11 @@ const ReportList = ({
 
           {/* DESKRIPSI OPSIONAL */}
           <div className="space-y-2">
-            <label className="text-xs font-semibold">Deskripsi Masalah</label>
+            <label className="text-xs font-semibold">{t("Deskripsi Masalah")}</label>
 
             <Textarea
               name="description"
-              placeholder="Tulis deskripsi masalah dengan singkat dan jelas..."
+              placeholder={t("Tulis deskripsi masalah dengan singkat dan jelas...")}
               maxLength={280}
               className="min-h-28 resize-none"
             />
@@ -500,13 +504,13 @@ const ReportList = ({
         <div className="shrink-0 border-t bg-white p-4">
           {validationError && (
             <p className="mb-3 text-xs text-red-600" role="alert">
-              {validationError}
+              {t(validationError.replace(/Nama jalan (.+) tidak ditemukan\./, "Nama jalan {points} tidak ditemukan."))
+                .replace("{points}", (validationError.match(/Nama jalan (.+) tidak ditemukan\./)?.[1] ?? "")
+                  .split(" dan ").map((point) => t(point)).join(t(" dan ")))}
             </p>
           )}
           <Button type="submit" className="h-11 w-full rounded-xl">
-            <Send className="mr-2 size-4" />
-            Kirim Laporan
-          </Button>
+            <Send className="mr-2 size-4" />{t("Kirim Laporan")}</Button>
         </div>
       </form>
 
@@ -523,17 +527,12 @@ const ReportList = ({
           showCloseButton={false}
         >
           <DialogHeader>
-            <DialogTitle className="text-base font-semibold">
-              Apakah anda sudah yakin?
-            </DialogTitle>
+            <DialogTitle className="text-base font-semibold">{t("Apakah anda sudah yakin?")}</DialogTitle>
 
-            <DialogDescription className="text-xs leading-relaxed">
-              Pastikan seluruh informasi laporan yang Anda masukkan sudah benar
-              sebelum mengirim laporan.
-            </DialogDescription>
+            <DialogDescription className="text-xs leading-relaxed">{t("Pastikan seluruh informasi laporan yang Anda masukkan sudah benar sebelum mengirim laporan.")}</DialogDescription>
             {submitError && (
               <p className="text-xs text-red-600" role="alert">
-                {submitError}
+                {t(submitError)}
               </p>
             )}
           </DialogHeader>
@@ -543,15 +542,13 @@ const ReportList = ({
               type="button"
               variant="outline"
               onClick={() => setIsConfirmOpen(false)}
-            >
-              Tidak
-            </Button>
+            >{t("Tidak")}</Button>
             <Button
               type="button"
               onClick={handleConfirmSubmit}
               disabled={isSubmitting}
             >
-              {isSubmitting ? "Mengirim..." : "Iya"}
+              {isSubmitting ? t("Mengirim...") : t("Iya")}
             </Button>{" "}
           </DialogFooter>
         </DialogContent>
@@ -564,17 +561,13 @@ const ReportList = ({
           showCloseButton={false}
         >
           <DialogHeader>
-            <DialogTitle className="text-center text-base font-semibold">
-              Laporan diterima
-            </DialogTitle>
+            <DialogTitle className="text-center text-base font-semibold">{t("Laporan diterima")}</DialogTitle>
 
-            <DialogDescription className="text-center text-xs leading-relaxed">
-              Terima kasih telah mengisi informasi penutupan jalan.
-            </DialogDescription>
+            <DialogDescription className="text-center text-xs leading-relaxed">{t("Terima kasih telah mengisi informasi penutupan jalan.")}</DialogDescription>
           </DialogHeader>
           <button
             type="button"
-            aria-label="Kembali ke Homepage"
+            aria-label={t("Kembali ke Homepage")}
             onClick={navigateHomeFromSuccess}
             className="absolute inset-0 z-10 cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           />
