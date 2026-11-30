@@ -18,8 +18,11 @@ import {
   type ReportDetail as ReportDetailData,
 } from "@/services/detailInfoService";
 import { getReportErrorMessage } from "@/services/reportService";
+import PageMetadata from "@/components/PageMetadata";
+import { useLanguage } from "@/i18n";
 
 function DetailInfo() {
+  const { language, t } = useLanguage();
   const { reportId } = useParams();
   const navigate = useNavigate();
   const [report, setReport] = useState<ReportDetailData | null>(null);
@@ -30,6 +33,15 @@ function DetailInfo() {
   const [isSubmittingVote, setIsSubmittingVote] = useState(false);
 
   const onClose = () => navigate("/");
+  const streetNameForTitle = report?.streetName.replace(/^jalan\s+/i, "");
+  const metadataTitle = report
+    ? language === "id"
+      ? `${report.status === "closed" ? "Penutupan" : "Kondisi"} Jalan ${streetNameForTitle} | Peta Penutupan Jalan Sanur`
+      : `${report.status === "closed" ? "Road Closure" : "Road Condition"}: ${streetNameForTitle} | Sanur Road Closure Map`
+    : t("Detail laporan kondisi jalan di kawasan Sanur, Bali.");
+  const metadataDescription = report
+    ? `${report.streetName} ${language === "id" ? "di" : "in"} Sanur, Bali: ${t("Kategori")} ${t(report.category.charAt(0).toUpperCase() + report.category.slice(1))}, ${t("Status")} ${t(report.status === "closed" ? "Ditutup" : report.status === "open" ? "Sudah Dibuka" : "Kedaluwarsa")}.${report.description ? ` ${report.description}` : ""}`
+    : t("Detail laporan kondisi jalan di kawasan Sanur, Bali.");
 
   useEffect(() => {
     if (!reportId) return;
@@ -57,28 +69,30 @@ function DetailInfo() {
 
   if (!reportId) return <Navigate to="/" replace />;
 
+  const pageMetadata = <PageMetadata title={metadataTitle} description={metadataDescription} robots="index,follow" priority={10} />;
+
   if (isLoading) {
-    return <div className="popup-overlay">Memuat detail laporan...</div>;
+    return <>{pageMetadata}<div className="popup-overlay">{t("Memuat detail laporan...")}</div></>;
   }
 
   if (loadError) {
     return (
+      <>{pageMetadata}
       <div className="popup-overlay" onClick={onClose}>
         <div
           className="popup"
           role="alert"
           onClick={(event) => event.stopPropagation()}
         >
-          <p>{loadError}</p>
-          <button className="popup-close" onClick={onClose}>
-            Kembali ke peta
-          </button>
+          <p>{t(loadError)}</p>
+          <button className="popup-close" onClick={onClose}>{t("Kembali ke peta")}</button>
         </div>
       </div>
+      </>
     );
   }
 
-  if (!report) return <Navigate to="/" replace />;
+  if (!report) return <>{pageMetadata}<Navigate to="/" replace /></>;
 
   const roadStatus = {
     closed: "Ditutup",
@@ -91,17 +105,17 @@ function DetailInfo() {
     location: "Sanur, Denpasar Selatan, Bali",
     category:
       report.category.charAt(0).toUpperCase() + report.category.slice(1),
-    reportTime: new Intl.DateTimeFormat("id-ID", {
+    reportTime: new Intl.DateTimeFormat(language === "id" ? "id-ID" : "en-US", {
       dateStyle: "long",
       timeStyle: "short",
       timeZone: "Asia/Makassar",
     }).format(new Date(report.dtCreated)),
     motorcycleAccess: report.isMotorcycleForbidden
-      ? "Tidak dapat dilewati"
-      : "Dapat dilewati",
+      ? t("Tidak dapat dilewati")
+      : t("Dapat dilewati"),
     carAccess: report.isCarForbidden
-      ? "Tidak dapat dilewati"
-      : "Dapat dilewati",
+      ? t("Tidak dapat dilewati")
+      : t("Dapat dilewati"),
   };
 
   const submitConfirmation = async (isStillClosed: boolean) => {
@@ -144,7 +158,7 @@ function DetailInfo() {
     {
       label: "Kategori",
       icon: Construction,
-      value: roadData.category,
+      value: t(roadData.category),
     },
     {
       label: "Waktu Awal Laporan",
@@ -159,7 +173,7 @@ function DetailInfo() {
           : report.status === "open"
             ? CircleCheck
             : Clock,
-      value: roadStatus,
+      value: t(roadStatus),
     },
     {
       label: "Akses Motor",
@@ -174,7 +188,7 @@ function DetailInfo() {
   ];
 
   return (
-    <div className="popup-overlay" onClick={onClose}>
+    <>{pageMetadata}<div className="popup-overlay" onClick={onClose}>
       <div
         className="popup"
         role="dialog"
@@ -184,7 +198,7 @@ function DetailInfo() {
       >
         <div className="popup-top">
           <button className="popup-close" onClick={onClose}>
-            Close
+            {t("Tutup")}
           </button>
         </div>
 
@@ -204,7 +218,7 @@ function DetailInfo() {
             ) : (
               <Clock size={14} />
             )}
-            {roadStatus}
+            {t(roadStatus)}
           </span>
         </div>
 
@@ -213,10 +227,10 @@ function DetailInfo() {
             const Icon = item.icon;
 
             return (
-              <div className="info-item" key={item.label}>
+              <div className="info-item" key={t(item.label)}>
                 <span className="info-label">
                   <Icon size={16} />
-                  {item.label}
+                  {t(item.label)}
                 </span>
 
                 <p>{item.value}</p>
@@ -226,25 +240,19 @@ function DetailInfo() {
 
           <div className="info-item">
             <span className="info-label">
-              <Users size={16} />
-              Jumlah Konfirmasi
-            </span>
+              <Users size={16} />{t("Jumlah Konfirmasi")}</span>
 
             <div className="confirmation-counts">
               <div className="confirmation-count-row">
                 <span>
-                  <CircleX size={14} />
-                  Ditutup
-                </span>
+                  <CircleX size={14} />{t("Ditutup")}</span>
 
                 <strong>{report.closedCount}</strong>
               </div>
 
               <div className="confirmation-count-row">
                 <span>
-                  <CircleCheck size={14} />
-                  Dibuka
-                </span>
+                  <CircleCheck size={14} />{t("Dibuka")}</span>
 
                 <strong>{report.openCount}</strong>
               </div>
@@ -253,36 +261,30 @@ function DetailInfo() {
         </div>
 
         <div className="road-confirmation">
-          <h3>Konfirmasi Kondisi Jalan</h3>
+          <h3>{t("Konfirmasi Kondisi Jalan")}</h3>
 
           {report.status === "expired" && (
-            <p role="status">
-              Laporan ini sudah kedaluwarsa dan tidak menerima konfirmasi.
-            </p>
+            <p role="status">{t("Laporan ini sudah kedaluwarsa dan tidak menerima konfirmasi.")}</p>
           )}
-          {voteError && <p role="alert">{voteError}</p>}
-          {voteMessage && <p role="status">{voteMessage}</p>}
+          {voteError && <p role="alert">{t(voteError)}</p>}
+          {voteMessage && <p role="status">{t(voteMessage)}</p>}
 
           <div className="confirmation-buttons">
             <button
               onClick={() => void submitConfirmation(true)}
               disabled={isSubmittingVote || report.status === "expired"}
             >
-              <CircleX size={16} />
-              Masih Ditutup
-            </button>
+              <CircleX size={16} />{t("Masih Ditutup")}</button>
 
             <button
               onClick={() => void submitConfirmation(false)}
               disabled={isSubmittingVote || report.status === "expired"}
             >
-              <CircleCheck size={16} />
-              Sudah Dibuka
-            </button>
+              <CircleCheck size={16} />{t("Sudah Dibuka")}</button>
           </div>
         </div>
       </div>
-    </div>
+    </div></>
   );
 }
 

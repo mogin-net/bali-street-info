@@ -1,3 +1,4 @@
+import { useLanguage } from "@/i18n";
 import { useEffect, useRef, useState } from "react";
 import {
   MapContainer,
@@ -107,6 +108,16 @@ const MapClickHandler = ({
 // Memperbarui ukuran peta ketika popup ditampilkan
 const MapResizeHandler = () => {
   const map = useMap();
+  const { t } = useLanguage();
+
+  useEffect(() => {
+    const controls = map.getContainer();
+    for (const [selector, label] of [[".leaflet-control-zoom-in", t("Perbesar")], [".leaflet-control-zoom-out", t("Perkecil")]]) {
+      const button = controls.querySelector(selector);
+      button?.setAttribute("title", label);
+      button?.setAttribute("aria-label", label);
+    }
+  }, [map, t]);
 
   useEffect(() => {
     const resizeMap = () => {
@@ -162,6 +173,7 @@ const ReportPopUp = ({
   onSave,
   onClose,
 }: ReportPopUpProps) => {
+  const { t } = useLanguage();
   const [isInitialView, setIsInitialView] = useState(true);
   const initialLocationRequested = useRef(false);
 
@@ -195,7 +207,7 @@ const ReportPopUp = ({
 
   const locateMe = () => {
     if (!navigator.geolocation) {
-      alert("Browser tidak mendukung lokasi perangkat.");
+      alert(t("Browser tidak mendukung lokasi perangkat."));
       return;
     }
 
@@ -211,7 +223,7 @@ const ReportPopUp = ({
         onChangeActive("start");
       },
       () => {
-        alert("Lokasi tidak dapat diakses. Silakan pilih titik secara manual.");
+        alert(t("Lokasi tidak dapat diakses. Silakan pilih titik secara manual."));
       },
     );
   };
@@ -227,24 +239,20 @@ const ReportPopUp = ({
           <div className="mx-auto mb-3 h-1 w-12 rounded-full bg-gray-300" />
 
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold">
-              Pilih Lokasi Penutupan Jalan
-            </h2>
+            <h2 className="text-sm font-semibold">{t("Pilih Lokasi Penutupan Jalan")}</h2>
 
             <Button
               type="button"
               size="icon"
               variant="ghost"
               onClick={onClose}
-              aria-label="Tutup"
+              aria-label={t("Tutup")}
             >
               <X className="size-5" />
             </Button>
           </div>
 
-          <p className="text-[11px] text-gray-500">
-            Pilih titik awal dan titik akhir pada peta.
-          </p>
+          <p className="text-[11px] text-gray-500">{t("Pilih titik awal dan titik akhir pada peta.")}</p>
         </div>
 
         {/* PETA */}
@@ -298,7 +306,7 @@ const ReportPopUp = ({
             variant="secondary"
             className="absolute bottom-4 right-4 z-[1000] rounded-full bg-white shadow-md"
             onClick={locateMe}
-            aria-label="Gunakan lokasi saya"
+            aria-label={t("Gunakan lokasi saya")}
           >
             <LocateFixed className="size-5" />
           </Button>
@@ -315,9 +323,7 @@ const ReportPopUp = ({
                 setIsInitialView(false);
                 onChangeActive("start");
               }}
-            >
-              Titik Awal
-            </Button>
+            >{t("Titik Awal")}</Button>
 
             <Button
               type="button"
@@ -327,9 +333,7 @@ const ReportPopUp = ({
                 setIsInitialView(false);
                 onChangeActive("end");
               }}
-            >
-              Titik Akhir
-            </Button>
+            >{t("Titik Akhir")}</Button>
           </div>
 
           <div className="space-y-2 text-xs">
@@ -338,16 +342,16 @@ const ReportPopUp = ({
               <span className="size-3 rounded-full bg-black" />
 
               <div className="min-w-0">
-                <p className="font-semibold">Titik Awal</p>
+                <p className="font-semibold">{t("Titik Awal")}</p>
 
                 <p className="truncate text-[10px] text-gray-500">
                   {startPoint
                     ? isResolvingStart
-                      ? "Mencari nama jalan..."
+                      ? t("Mencari nama jalan...")
                       : startStreetLookupFailed
-                        ? "Nama jalan gagal diperiksa"
-                        : (startStreetName ?? "Nama jalan tidak ditemukan")
-                    : "Belum dipilih"}
+                        ? t("Nama jalan gagal diperiksa")
+                        : (startStreetName ?? t("Nama jalan tidak ditemukan"))
+                    : t("Belum dipilih")}
                 </p>
                 {startPoint &&
                   !isResolvingStart &&
@@ -356,15 +360,10 @@ const ReportPopUp = ({
                     <p
                       className="mt-1 text-[10px] text-amber-700"
                       role="status"
-                    >
-                      Nama jalan tidak ditemukan/berada di luar batas daerah.
-                      Geser titik ke ruas jalan yang benar.
-                    </p>
+                    >{t("Nama jalan tidak ditemukan/berada di luar batas daerah. Geser titik ke ruas jalan yang benar.")}</p>
                   )}
                 {startPoint && startStreetLookupFailed && (
-                  <p className="mt-1 text-[10px] text-amber-700" role="status">
-                    Nama jalan gagal didapat. Silahkan pilih ulang titik ini.
-                  </p>
+                  <p className="mt-1 text-[10px] text-amber-700" role="status">{t("Nama jalan gagal didapat. Silahkan pilih ulang titik ini.")}</p>
                 )}
               </div>
             </div>
@@ -374,16 +373,16 @@ const ReportPopUp = ({
               <span className="size-3 rounded-full bg-red-600" />
 
               <div className="min-w-0">
-                <p className="font-semibold">Titik Akhir</p>
+                <p className="font-semibold">{t("Titik Akhir")}</p>
 
                 <p className="truncate text-[10px] text-gray-500">
                   {endPoint
                     ? isResolvingEnd
-                      ? "Mencari nama jalan..."
+                      ? t("Mencari nama jalan...")
                       : endStreetLookupFailed
-                        ? "Nama jalan gagal diperiksa"
-                        : (endStreetName ?? "Nama jalan tidak ditemukan")
-                    : "Belum dipilih"}
+                        ? t("Nama jalan gagal diperiksa")
+                        : (endStreetName ?? t("Nama jalan tidak ditemukan"))
+                    : t("Belum dipilih")}
                 </p>
                 {endPoint &&
                   !isResolvingEnd &&
@@ -393,14 +392,12 @@ const ReportPopUp = ({
                       className="mt-1 text-[10px] text-amber-700"
                       role="status"
                     >
-                      Nama jalan tidak ditemukan/berada di luar batas daerah.
-                      Geser titik ke ruas jalan yang benar.{" "}
+                      {t("Nama jalan tidak ditemukan/berada di luar batas daerah. Geser titik ke ruas jalan yang benar.")}
                     </p>
                   )}
                 {endPoint && endStreetLookupFailed && (
                   <p className="mt-1 text-[10px] text-amber-700" role="status">
-                    Nama jalan gagal didapat. Silahkan pilih Nama jalan gagal
-                    diperiksa. Silahkan pilih ulang titik ini. ulang titik ini.
+                    {t("Nama jalan gagal didapat. Silahkan pilih ulang titik ini.")}
                   </p>
                 )}
               </div>
@@ -415,9 +412,7 @@ const ReportPopUp = ({
               className="h-11"
               onClick={onReset}
             >
-              <RefreshCcw className="size-5" />
-              Reset
-            </Button>
+              <RefreshCcw className="size-5" />{t("Reset")}</Button>
 
             <Button
               type="button"
@@ -433,9 +428,7 @@ const ReportPopUp = ({
                 !endStreetName
               }
               onClick={onSave}
-            >
-              Simpan Lokasi
-            </Button>
+            >{t("Simpan Lokasi")}</Button>
           </div>
         </div>
       </section>
