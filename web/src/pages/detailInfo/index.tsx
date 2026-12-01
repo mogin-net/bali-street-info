@@ -8,6 +8,7 @@ import {
   CarFront,
   Motorbike,
   Users,
+  MessageSquare,
 } from "lucide-react";
 
 import "./style.css";
@@ -86,6 +87,8 @@ function DetailInfo() {
     expired: "Kedaluwarsa",
   }[report.status];
 
+  const isRoadOpen = report.status === "open";
+
   const roadData = {
     name: report.streetName,
     location: "Sanur, Denpasar Selatan, Bali",
@@ -96,12 +99,19 @@ function DetailInfo() {
       timeStyle: "short",
       timeZone: "Asia/Makassar",
     }).format(new Date(report.dtCreated)),
-    motorcycleAccess: report.isMotorcycleForbidden
-      ? "Tidak dapat dilewati"
-      : "Dapat dilewati",
-    carAccess: report.isCarForbidden
-      ? "Tidak dapat dilewati"
-      : "Dapat dilewati",
+    motorcycleAccess: isRoadOpen
+      ? "Dapat dilewati"
+      : report.isMotorcycleForbidden
+        ? "Tidak dapat dilewati"
+        : "Dapat dilewati",
+    carAccess: isRoadOpen
+      ? "Dapat dilewati"
+      : report.isCarForbidden
+        ? "Tidak dapat dilewati"
+        : "Dapat dilewati",
+    description:
+      report.description ||
+      "Jalan ini ditutup karena ada " + report.category + ".",
   };
 
   const submitConfirmation = async (isStillClosed: boolean) => {
@@ -172,6 +182,11 @@ function DetailInfo() {
       value: roadData.carAccess,
     },
   ];
+  const descriptionItem = {
+    label: "Deskripsi",
+    icon: MessageSquare,
+    value: roadData.description,
+  };
 
   return (
     <div className="popup-overlay" onClick={onClose}>
@@ -250,6 +265,15 @@ function DetailInfo() {
               </div>
             </div>
           </div>
+        </div>
+
+        <div className="info-item">
+          <span className="info-label">
+            <MessageSquare size={16} />
+            {descriptionItem.label}
+          </span>
+
+          <p>{descriptionItem.value}</p>
         </div>
 
         <div className="road-confirmation">

@@ -145,7 +145,7 @@ const ReportLayout = () => {
   };
 
   return (
-    <main className="flex h-[100dvh] w-full flex-col overflow-hidden bg-white">
+    <main className="report-page">
       <Head onBack={() => window.history.back()} />
 
       <ReportList

@@ -37,6 +37,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import InfoPopup from "../about/infoPopup";
 // import { mockReports } from "./data";
 import {
   getHomeRoadSegments,
@@ -106,6 +107,7 @@ function Home() {
 
   const [activeCategory, setActiveCategory] = useState<Category>("Semua");
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
+  const [isInfoPopupOpen, setIsInfoPopupOpen] = useState(false);
 
   const [roadSegments, setRoadSegments] = useState<HomeRoadSegment[]>([]);
   const [isLoadingReports, setIsLoadingReports] = useState(true);
@@ -121,10 +123,15 @@ function Home() {
   // Ambil data jalan dari database pas halaman pertama kali dibuka
   useEffect(() => {
     let active = true;
+    let hasLoadedOnce = false;
+    let requestInFlight = false;
 
     async function loadRoadSegments() {
+      if (requestInFlight) return;
+      requestInFlight = true;
+
       try {
-        setIsLoadingReports(true);
+        if (!hasLoadedOnce) setIsLoadingReports(true);
         setReportsError(null);
 
         const segments = await getHomeRoadSegments(activeCategory);
@@ -139,16 +146,28 @@ function Home() {
           setReportsError("Gagal memuat data penutupan jalan.");
         }
       } finally {
+        hasLoadedOnce = true;
+        requestInFlight = false;
         if (active) {
           setIsLoadingReports(false);
         }
       }
     }
 
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") {
+        void loadRoadSegments();
+      }
+    };
+
     void loadRoadSegments();
+    const refreshTimer = window.setInterval(refreshWhenVisible, 60_000);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
 
     return () => {
       active = false;
+      window.clearInterval(refreshTimer);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
     };
   }, [activeCategory, location.pathname]);
 
@@ -637,12 +656,14 @@ function Home() {
             </p>
           </div>
 
+          {/* Info Web */}
           <Button
             type="button"
             variant="ghost"
             size="icon"
             aria-label="Informasi aplikasi"
             className="size-9 shrink-0 rounded-full text-[#191919] hover:bg-[#F3F3F3]"
+            onClick={() => setIsInfoPopupOpen(true)}
           >
             <Info size={19} />
           </Button>
@@ -815,6 +836,11 @@ function Home() {
           </div>
         </div>
       </section>
+
+      <InfoPopup
+        open={isInfoPopupOpen}
+        onClose={() => setIsInfoPopupOpen(false)}
+      />
 
       <Outlet />
     </main>
