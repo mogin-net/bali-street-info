@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import {
   MapPin,
   Construction,
@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 
 import "./style.css";
-import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   getReportDetail,
   submitReportConfirmation,
@@ -25,6 +25,9 @@ function DetailInfo() {
   const { language, t } = useLanguage();
   const { reportId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const [report, setReport] = useState<ReportDetailData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -32,7 +35,54 @@ function DetailInfo() {
   const [voteMessage, setVoteMessage] = useState<string | null>(null);
   const [isSubmittingVote, setIsSubmittingVote] = useState(false);
 
-  const onClose = () => navigate("/");
+  const onClose = () => {
+    const navigationState = location.state as
+      | { returnFocusReportId?: string }
+      | null;
+    const returnFocusReportId = navigationState?.returnFocusReportId;
+
+    navigate(
+      "/",
+      returnFocusReportId
+        ? { state: { restoreFocusReportId: returnFocusReportId } }
+        : undefined,
+    );
+  };
+
+  useEffect(() => {
+    if (isLoading) return;
+    closeButtonRef.current?.focus();
+  }, [isLoading, reportId]);
+
+  const handleDialogKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      onClose();
+      return;
+    }
+
+    if (event.key !== "Tab") return;
+
+    const focusableElements = dialogRef.current?.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    );
+    if (!focusableElements?.length) {
+      event.preventDefault();
+      return;
+    }
+
+    const firstElement = focusableElements[0];
+    const lastElement = focusableElements[focusableElements.length - 1];
+
+    if (event.shiftKey && document.activeElement === firstElement) {
+      event.preventDefault();
+      lastElement.focus();
+    } else if (!event.shiftKey && document.activeElement === lastElement) {
+      event.preventDefault();
+      firstElement.focus();
+    }
+  };
   const streetNameForTitle = report?.streetName.replace(/^jalan\s+/i, "");
   const metadataTitle = report
     ? language === "id"
@@ -81,11 +131,15 @@ function DetailInfo() {
       <div className="popup-overlay" onClick={onClose}>
         <div
           className="popup"
-          role="alert"
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label={t("Detail laporan gagal dimuat.")}
+          onKeyDown={handleDialogKeyDown}
           onClick={(event) => event.stopPropagation()}
         >
           <p>{t(loadError)}</p>
-          <button className="popup-close" onClick={onClose}>{t("Kembali ke peta")}</button>
+          <button ref={closeButtonRef} type="button" className="popup-close" onClick={onClose}>{t("Kembali ke peta")}</button>
         </div>
       </div>
       </>
@@ -190,14 +244,16 @@ function DetailInfo() {
   return (
     <>{pageMetadata}<div className="popup-overlay" onClick={onClose}>
       <div
+        ref={dialogRef}
         className="popup"
         role="dialog"
         aria-modal="true"
         aria-labelledby="road-detail-title"
+        onKeyDown={handleDialogKeyDown}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="popup-top">
-          <button className="popup-close" onClick={onClose}>
+          <button ref={closeButtonRef} type="button" className="popup-close" onClick={onClose}>
             {t("Tutup")}
           </button>
         </div>

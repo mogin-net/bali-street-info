@@ -350,7 +350,7 @@ const ReportList = ({
               <label className="text-xs font-semibold">{t("Kategori")}<span className="text-red-500">*</span>
               </label>
 
-              <p className="text-[11px] text-gray-400">{t("Pilih penyebab penutupan jalan yang terjadi di lokasi ini.")}</p>
+              <p className="text-xs text-gray-500">{t("Pilih penyebab penutupan jalan yang terjadi di lokasi ini.")}</p>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
@@ -443,7 +443,7 @@ const ReportList = ({
               <label className="text-xs font-semibold">{t("Akses Kendaraan")}<span className="text-red-500">*</span>
               </label>
 
-              <p className="text-[11px] text-gray-400">{t("Pilih kendaraan yang tidak dapat melewati jalan ini.")}</p>
+              <p className="text-xs text-gray-500">{t("Pilih kendaraan yang tidak dapat melewati jalan ini.")}</p>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
@@ -462,7 +462,7 @@ const ReportList = ({
                 <span>
                   <span className="block text-xs font-semibold">{t("Mobil")}</span>
 
-                  <span className="block text-[10px] text-gray-500">{t("Dilarang lewat")}</span>
+                  <span className="block text-xs text-gray-500">{t("Dilarang lewat")}</span>
                 </span>
               </label>
 
@@ -481,7 +481,7 @@ const ReportList = ({
                 <span>
                   <span className="block text-xs font-semibold">{t("Motor")}</span>
 
-                  <span className="block text-[10px] text-gray-500">{t("Dilarang lewat")}</span>
+                  <span className="block text-xs text-gray-500">{t("Dilarang lewat")}</span>
                 </span>
               </label>
             </div>

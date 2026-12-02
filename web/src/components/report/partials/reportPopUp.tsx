@@ -252,7 +252,7 @@ const ReportPopUp = ({
             </Button>
           </div>
 
-          <p className="text-[11px] text-gray-500">{t("Pilih titik awal dan titik akhir pada peta.")}</p>
+          <p className="text-xs text-gray-600">{t("Pilih titik awal dan titik akhir pada peta.")}</p>
         </div>
 
         {/* PETA */}
@@ -344,7 +344,7 @@ const ReportPopUp = ({
               <div className="min-w-0">
                 <p className="font-semibold">{t("Titik Awal")}</p>
 
-                <p className="truncate text-[10px] text-gray-500">
+                <p className="truncate text-xs text-gray-600">
                   {startPoint
                     ? isResolvingStart
                       ? t("Mencari nama jalan...")
@@ -358,12 +358,12 @@ const ReportPopUp = ({
                   !startStreetLookupFailed &&
                   !startStreetName && (
                     <p
-                      className="mt-1 text-[10px] text-amber-700"
+                      className="mt-1 text-xs text-amber-700"
                       role="status"
                     >{t("Nama jalan tidak ditemukan/berada di luar batas daerah. Geser titik ke ruas jalan yang benar.")}</p>
                   )}
                 {startPoint && startStreetLookupFailed && (
-                  <p className="mt-1 text-[10px] text-amber-700" role="status">{t("Nama jalan gagal didapat. Silahkan pilih ulang titik ini.")}</p>
+                  <p className="mt-1 text-xs text-amber-700" role="status">{t("Nama jalan gagal didapat. Silahkan pilih ulang titik ini.")}</p>
                 )}
               </div>
             </div>
@@ -375,7 +375,7 @@ const ReportPopUp = ({
               <div className="min-w-0">
                 <p className="font-semibold">{t("Titik Akhir")}</p>
 
-                <p className="truncate text-[10px] text-gray-500">
+                <p className="truncate text-xs text-gray-600">
                   {endPoint
                     ? isResolvingEnd
                       ? t("Mencari nama jalan...")
@@ -389,14 +389,14 @@ const ReportPopUp = ({
                   !endStreetLookupFailed &&
                   !endStreetName && (
                     <p
-                      className="mt-1 text-[10px] text-amber-700"
+                      className="mt-1 text-xs text-amber-700"
                       role="status"
                     >
                       {t("Nama jalan tidak ditemukan/berada di luar batas daerah. Geser titik ke ruas jalan yang benar.")}
                     </p>
                   )}
                 {endPoint && endStreetLookupFailed && (
-                  <p className="mt-1 text-[10px] text-amber-700" role="status">
+                  <p className="mt-1 text-xs text-amber-700" role="status">
                     {t("Nama jalan gagal didapat. Silahkan pilih ulang titik ini.")}
                   </p>
                 )}

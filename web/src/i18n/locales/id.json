@@ -50,6 +50,7 @@
     "reportShort": "Laporkan",
     "markerClosed": "{street} sedang ditutup",
     "markerOpen": "{street} sudah dibuka kembali",
+    "markerOpenDetail": "Buka detail laporan jalan",
     "zoomIn": "Perbesar",
     "zoomOut": "Perkecil"
   },

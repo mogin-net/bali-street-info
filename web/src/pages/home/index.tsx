@@ -156,6 +156,41 @@ function Home() {
     };
   }, [activeCategory, location.pathname]);
 
+  useEffect(() => {
+    if (location.pathname !== "/") return;
+
+    const navigationState = location.state as
+      | { restoreFocusReportId?: string }
+      | null;
+    const reportIdToFocus = navigationState?.restoreFocusReportId;
+    if (!reportIdToFocus) return;
+
+    let timeoutId: number | undefined;
+    let attempts = 0;
+    const restoreMarkerFocus = () => {
+      const marker = [...(mapContainerRef.current?.querySelectorAll<HTMLElement>("[data-report-id]") ?? [])]
+        .find((element) => element.dataset.reportId === reportIdToFocus);
+
+      if (marker) {
+        marker.focus();
+        navigate("/", { replace: true, state: null });
+        return;
+      }
+
+      if (attempts < 10) {
+        attempts += 1;
+        timeoutId = window.setTimeout(restoreMarkerFocus, 50);
+      } else {
+        navigate("/", { replace: true, state: null });
+      }
+    };
+
+    restoreMarkerFocus();
+    return () => {
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+    };
+  }, [location.pathname, location.state, navigate]);
+
   // menyiapkan peta Leaflet dan aktifin GPS pas pertama kali membuka webnya 
   useEffect(() => {
     const container = mapContainerRef.current;
@@ -422,7 +457,9 @@ function Home() {
           event.originalEvent?.stopPropagation();
 
           setSelectedReportId(report.reportId);
-          navigate(`/detail/${report.reportId}`);
+          navigate(`/detail/${report.reportId}`, {
+            state: { returnFocusReportId: report.reportId },
+          });
 
           mapRef.current?.panTo(markerPosition, {
             animate: true,
@@ -430,6 +467,22 @@ function Home() {
         });
 
         marker.addTo(layerGroup);
+        const markerElement = marker.getElement();
+        markerElement?.setAttribute("data-report-id", report.reportId);
+        markerElement?.setAttribute(
+          "aria-label",
+          `${report.streetName ?? t("Jalan tanpa nama")}. ${t(isClosed ? "Jalan ditutup" : "Jalan sudah dibuka")}. ${t("Buka detail laporan jalan")}`,
+        );
+        markerElement?.setAttribute(
+          "title",
+          `${report.streetName ?? t("Jalan tanpa nama")}. ${t(isClosed ? "Jalan ditutup" : "Jalan sudah dibuka")}`,
+        );
+        markerElement?.addEventListener("keydown", (event: KeyboardEvent) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
+          event.stopPropagation();
+          markerElement.click();
+        });
 
         if (isSelected) {
           marker.openTooltip();
@@ -676,7 +729,7 @@ function Home() {
             size="icon"
             disabled={isSearching}
             aria-label={t("Cari jalan")}
-            className="absolute top-1/2 left-1 z-10 size-8 -translate-y-1/2 text-[#999999]"
+            className="absolute top-1/2 left-1 z-10 size-10 -translate-y-1/2 text-[#999999]"
           >
             <Search size={18} />
           </Button>
@@ -723,13 +776,6 @@ function Home() {
       </div>
 
       <section className="relative min-h-0 min-w-0 flex-1">
-        <div
-          ref={mapContainerRef}
-          className="home-map h-full w-full"
-          role="region"
-          aria-label={t("Peta interaktif wilayah Sanur")}
-        />
-
         {(isLoadingReports || reportsError || roadSegments.length === 0) && (
           <div
             role="status"
@@ -762,7 +808,7 @@ function Home() {
                       : name,
                   )
                 }
-                className={`h-9 shrink-0 gap-2 rounded-lg border px-3 text-xs shadow-sm ${
+                className={`h-11 shrink-0 gap-2 rounded-lg border px-3 text-xs shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB] ${
                   activeCategory === name
                     ? "border-[#191919] bg-[#191919] text-white hover:bg-[#333333] hover:text-white"
                     : "border-[#D5D5D5] bg-white text-[#191919] hover:bg-[#F3F3F3] hover:text-[#191919]"
@@ -794,7 +840,7 @@ function Home() {
             disabled={isLocating}
             aria-label={t("Lokasi Saya (khusus Sanur)")}
             title={t("Lokasi Saya")}
-            className="pointer-events-auto size-10 rounded-xl border border-[#E5E5E5] bg-white text-[#191919] shadow-md sm:size-11"
+            className="pointer-events-auto size-10 rounded-xl border border-[#E5E5E5] bg-white text-[#191919] shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB] sm:size-11"
           >
             <Crosshair
               size={21}
@@ -821,7 +867,7 @@ function Home() {
               type="button"
               onClick={() => navigate("/report")}
               aria-label={t("Laporkan Penutupan")}
-              className="pointer-events-auto h-10 shrink-0 gap-1.5 rounded-full bg-[#191919] px-2.5 text-[10px] text-white shadow-md disabled:bg-[#191919] disabled:text-white disabled:opacity-100 sm:gap-2 sm:px-4 sm:text-xs"
+              className="pointer-events-auto h-10 shrink-0 gap-1.5 rounded-full bg-[#191919] px-2.5 text-[10px] text-white shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB] disabled:bg-[#191919] disabled:text-white disabled:opacity-100 sm:gap-2 sm:px-4 sm:text-xs"
             >
               <PenLine size={16} className="shrink-0" />
 
@@ -833,6 +879,13 @@ function Home() {
             </Button>
           </div>
         </div>
+
+        <div
+          ref={mapContainerRef}
+          className="home-map h-full w-full"
+          role="region"
+          aria-label={t("Peta interaktif wilayah Sanur")}
+        />
       </section>
 
       <Outlet />
