@@ -8,6 +8,7 @@ import {
   CarFront,
   Motorbike,
   Users,
+  MessageSquare,
 } from "lucide-react";
 
 import "./style.css";
@@ -119,40 +120,65 @@ function DetailInfo() {
 
   if (!reportId) return <Navigate to="/" replace />;
 
-  const pageMetadata = <PageMetadata title={metadataTitle} description={metadataDescription} robots="index,follow" priority={10} />;
+  const pageMetadata = (
+    <PageMetadata
+      title={metadataTitle}
+      description={metadataDescription}
+      robots="index,follow"
+      priority={10}
+    />
+  );
 
   if (isLoading) {
-    return <>{pageMetadata}<div className="popup-overlay">{t("Memuat detail laporan...")}</div></>;
-  }
-
-  if (loadError) {
     return (
-      <>{pageMetadata}
-      <div className="popup-overlay" onClick={onClose}>
-        <div
-          className="popup"
-          ref={dialogRef}
-          role="dialog"
-          aria-modal="true"
-          aria-label={t("Detail laporan gagal dimuat.")}
-          onKeyDown={handleDialogKeyDown}
-          onClick={(event) => event.stopPropagation()}
-        >
-          <p>{t(loadError)}</p>
-          <button ref={closeButtonRef} type="button" className="popup-close" onClick={onClose}>{t("Kembali ke peta")}</button>
+      <>
+        {pageMetadata}
+        <div className="popup-overlay" role="status" aria-live="polite">
+          {t("Memuat detail laporan...")}
         </div>
-      </div>
       </>
     );
   }
 
-  if (!report) return <>{pageMetadata}<Navigate to="/" replace /></>;
+  if (loadError) {
+    return (
+      <>
+        {pageMetadata}
+        <div className="popup-overlay" onClick={onClose}>
+          <div
+            className="popup"
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label={t("Detail laporan gagal dimuat.")}
+            onKeyDown={handleDialogKeyDown}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <p>{t(loadError)}</p>
+            <button ref={closeButtonRef} type="button" className="popup-close" onClick={onClose}>
+              {t("Kembali ke peta")}
+            </button>
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  if (!report)
+    return (
+      <>
+        {pageMetadata}
+        <Navigate to="/" replace />
+      </>
+    );
 
   const roadStatus = {
     closed: "Ditutup",
     open: "Sudah Dibuka",
     expired: "Kedaluwarsa",
   }[report.status];
+
+  const isRoadOpen = report.status === "open";
 
   const roadData = {
     name: report.streetName,
@@ -164,12 +190,19 @@ function DetailInfo() {
       timeStyle: "short",
       timeZone: "Asia/Makassar",
     }).format(new Date(report.dtCreated)),
-    motorcycleAccess: report.isMotorcycleForbidden
-      ? t("Tidak dapat dilewati")
-      : t("Dapat dilewati"),
-    carAccess: report.isCarForbidden
-      ? t("Tidak dapat dilewati")
-      : t("Dapat dilewati"),
+    motorcycleAccess: isRoadOpen
+      ? "Dapat dilewati"
+      : report.isMotorcycleForbidden
+        ? "Tidak dapat dilewati"
+        : "Dapat dilewati",
+    carAccess: isRoadOpen
+      ? "Dapat dilewati"
+      : report.isCarForbidden
+        ? "Tidak dapat dilewati"
+        : "Dapat dilewati",
+    description:
+      report.description ||
+      "Jalan ini ditutup karena ada " + report.category + ".",
   };
 
   const submitConfirmation = async (isStillClosed: boolean) => {
@@ -240,107 +273,138 @@ function DetailInfo() {
       value: roadData.carAccess,
     },
   ];
+  const descriptionItem = {
+    label: "Deskripsi",
+    icon: MessageSquare,
+    value: roadData.description,
+  };
 
   return (
-    <>{pageMetadata}<div className="popup-overlay" onClick={onClose}>
-      <div
-        ref={dialogRef}
-        className="popup"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="road-detail-title"
-        onKeyDown={handleDialogKeyDown}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="popup-top">
-          <button ref={closeButtonRef} type="button" className="popup-close" onClick={onClose}>
-            {t("Tutup")}
-          </button>
-        </div>
+    <>
+      {pageMetadata}
+      <div className="popup-overlay" onClick={onClose}>
+        <div
+          ref={dialogRef}
+          className="popup"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="road-detail-title"
+          onKeyDown={handleDialogKeyDown}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="popup-top">
+            <button ref={closeButtonRef} type="button" className="popup-close" onClick={onClose}>
+              {t("Tutup")}
+            </button>
+          </div>
 
-        <div className="road-header">
-          <h2 id="road-detail-title">{roadData.name}</h2>
+          <div className="road-header">
+            <h2 id="road-detail-title">{roadData.name}</h2>
 
-          <p className="road-location">
-            <MapPin size={16} />
-            {roadData.location}
-          </p>
+            <p className="road-location">
+              <MapPin size={16} />
+              {roadData.location}
+            </p>
 
-          <span className="road-status">
-            {report.status === "closed" ? (
-              <CircleX size={14} />
-            ) : report.status === "open" ? (
-              <CircleCheck size={14} />
-            ) : (
-              <Clock size={14} />
-            )}
-            {t(roadStatus)}
-          </span>
-        </div>
+            <span className="road-status">
+              {report.status === "closed" ? (
+                <CircleX size={14} />
+              ) : report.status === "open" ? (
+                <CircleCheck size={14} />
+              ) : (
+                <Clock size={14} />
+              )}
+              {t(roadStatus)}
+            </span>
+          </div>
 
-        <div className="road-information">
-          {infoItems.map((item) => {
-            const Icon = item.icon;
+          <div className="road-information">
+            {infoItems.map((item) => {
+              const Icon = item.icon;
 
-            return (
-              <div className="info-item" key={t(item.label)}>
-                <span className="info-label">
-                  <Icon size={16} />
-                  {t(item.label)}
-                </span>
+              return (
+                <div className="info-item" key={t(item.label)}>
+                  <span className="info-label">
+                    <Icon size={16} />
+                    {t(item.label)}
+                  </span>
 
-                <p>{item.value}</p>
-              </div>
-            );
-          })}
+                  <p>{item.value}</p>
+                </div>
+              );
+            })}
 
-          <div className="info-item">
-            <span className="info-label">
-              <Users size={16} />{t("Jumlah Konfirmasi")}</span>
+            <div className="info-item">
+              <span className="info-label">
+                <Users size={16} />
+                {t("Jumlah Konfirmasi")}
+              </span>
 
-            <div className="confirmation-counts">
-              <div className="confirmation-count-row">
-                <span>
-                  <CircleX size={14} />{t("Ditutup")}</span>
+              <div className="confirmation-counts">
+                <div className="confirmation-count-row">
+                  <span>
+                    <CircleX size={14} />
+                    {t("Ditutup")}
+                  </span>
 
-                <strong>{report.closedCount}</strong>
-              </div>
+                  <strong>{report.closedCount}</strong>
+                </div>
 
-              <div className="confirmation-count-row">
-                <span>
-                  <CircleCheck size={14} />{t("Dibuka")}</span>
+                <div className="confirmation-count-row">
+                  <span>
+                    <CircleCheck size={14} />
+                    {t("Dibuka")}
+                  </span>
 
-                <strong>{report.openCount}</strong>
+                  <strong>{report.openCount}</strong>
+                </div>
               </div>
             </div>
           </div>
-        </div>
 
-        <div className="road-confirmation">
-          <h3>{t("Konfirmasi Kondisi Jalan")}</h3>
+          <div className="info-item">
+            <span className="info-label">
+              <MessageSquare size={16} />
+              {descriptionItem.label}
+            </span>
 
-          {report.status === "expired" && (
-            <p role="status">{t("Laporan ini sudah kedaluwarsa dan tidak menerima konfirmasi.")}</p>
-          )}
-          {voteError && <p role="alert">{t(voteError)}</p>}
-          {voteMessage && <p role="status">{t(voteMessage)}</p>}
+            <p>{descriptionItem.value}</p>
+          </div>
 
-          <div className="confirmation-buttons">
-            <button
-              onClick={() => void submitConfirmation(true)}
-              disabled={isSubmittingVote || report.status === "expired"}
-            >
-              <CircleX size={16} />{t("Masih Ditutup")}</button>
+          <div className="road-confirmation">
+            <h3>{t("Konfirmasi Kondisi Jalan")}</h3>
 
-            <button
-              onClick={() => void submitConfirmation(false)}
-              disabled={isSubmittingVote || report.status === "expired"}
-            >
-              <CircleCheck size={16} />{t("Sudah Dibuka")}</button>
+            {report.status === "expired" && (
+              <p role="status">
+                {t(
+                  "Laporan ini sudah kedaluwarsa dan tidak menerima konfirmasi.",
+                )}
+              </p>
+            )}
+            {voteError && <p role="alert">{t(voteError)}</p>}
+            {voteMessage && <p role="status">{t(voteMessage)}</p>}
+
+            <div className="confirmation-buttons">
+              <button
+                onClick={() => void submitConfirmation(true)}
+                disabled={isSubmittingVote || report.status === "expired"}
+              >
+                <CircleX size={16} />
+                {t("Masih Ditutup")}
+              </button>
+
+              <button
+                onClick={() => void submitConfirmation(false)}
+                disabled={isSubmittingVote || report.status === "expired"}
+              >
+                <CircleCheck size={16} />
+                {t("Sudah Dibuka")}
+              </button>
+            </div>
           </div>
         </div>
       </div>
-    </div></>
+    </>
   );
 }
 

@@ -16,6 +16,7 @@ import {
 
 import { Button } from "../../ui/button";
 import type { LocationPoint } from "../reportList";
+import "./reportPopup.css";
 // import { isInsideSanur } from "../sanurBonds";
 
 interface ReportPopUpProps {
@@ -39,18 +40,11 @@ interface ReportPopUpProps {
 const sanurCenter: LatLngExpression = [-8.6925, 115.263];
 
 // Membuat ikon pin lokasi
-const createPinIcon = (color: string) =>
+const createPinIcon = (point: "start" | "end") =>
   divIcon({
     className: "",
     html: `
-      <div style="
-        width: 32px;
-        height: 42px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        filter: drop-shadow(0 2px 3px rgba(0,0,0,0.35));
-      ">
+      <div class="report-popup__pin report-popup__pin--${point}">
         <svg
           width="32"
           height="42"
@@ -59,11 +53,9 @@ const createPinIcon = (color: string) =>
         >
           <path
             d="M16 1C7.7 1 1 7.7 1 16c0 11 15 25 15 25s15-14 15-25C31 7.7 24.3 1 16 1Z"
-            fill="${color}"
-            stroke="white"
-            stroke-width="2"
+            class="report-popup__pin-shape"
           />
-          <circle cx="16" cy="16" r="5" fill="white" />
+          <circle class="report-popup__pin-center" cx="16" cy="16" r="5" />
         </svg>
       </div>
     `,
@@ -71,8 +63,8 @@ const createPinIcon = (color: string) =>
     iconAnchor: [16, 42],
   });
 
-const startPinIcon = createPinIcon("#171717");
-const endPinIcon = createPinIcon("#DC2626");
+const startPinIcon = createPinIcon("start");
+const endPinIcon = createPinIcon("end");
 
 // Menangani klik pada peta
 const MapClickHandler = ({
@@ -112,7 +104,10 @@ const MapResizeHandler = () => {
 
   useEffect(() => {
     const controls = map.getContainer();
-    for (const [selector, label] of [[".leaflet-control-zoom-in", t("Perbesar")], [".leaflet-control-zoom-out", t("Perkecil")]]) {
+    for (const [selector, label] of [
+      [".leaflet-control-zoom-in", t("Perbesar")],
+      [".leaflet-control-zoom-out", t("Perkecil")],
+    ]) {
       const button = controls.querySelector(selector);
       button?.setAttribute("title", label);
       button?.setAttribute("aria-label", label);
@@ -223,7 +218,9 @@ const ReportPopUp = ({
         onChangeActive("start");
       },
       () => {
-        alert(t("Lokasi tidak dapat diakses. Silakan pilih titik secara manual."));
+        alert(
+          t("Lokasi tidak dapat diakses. Silakan pilih titik secara manual."),
+        );
       },
     );
   };
@@ -232,14 +229,16 @@ const ReportPopUp = ({
   const viewportLocation = isInitialView ? startPoint : activeLocation;
 
   return (
-    <div className="fixed inset-0 z-[2000] flex flex-col justify-end bg-black/50">
-      <section className="flex h-[82dvh] flex-col overflow-hidden rounded-t-3xl bg-white">
+    <div className="report-popup report-popup__overlay">
+      <section className="report-popup__panel report-popup__surface">
         {/* HEADER POPUP */}
-        <div className="relative shrink-0 px-5 pb-3 pt-3">
-          <div className="mx-auto mb-3 h-1 w-12 rounded-full bg-gray-300" />
+        <div className="report-popup__header">
+          <div className="report-popup__drag-handle" />
 
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold">{t("Pilih Lokasi Penutupan Jalan")}</h2>
+          <div className="report-popup__header-content">
+            <h2 className="report-popup__title">
+              Pilih Lokasi Penutupan Jalan
+            </h2>
 
             <Button
               type="button"
@@ -248,19 +247,21 @@ const ReportPopUp = ({
               onClick={onClose}
               aria-label={t("Tutup")}
             >
-              <X className="size-5" />
+              <X className="report-popup__icon" />
             </Button>
           </div>
 
-          <p className="text-xs text-gray-600">{t("Pilih titik awal dan titik akhir pada peta.")}</p>
+          <p className="report-popup__instructions">
+            {t("Pilih titik awal dan titik akhir pada peta.")}
+          </p>
         </div>
 
         {/* PETA */}
-        <div className="relative min-h-0 flex-1">
+        <div className="report-popup__map-container">
           <MapContainer
             center={sanurCenter}
             zoom={15}
-            className="h-full w-full"
+            className="report-popup__map-canvas"
             zoomControl
             scrollWheelZoom
           >
@@ -304,47 +305,51 @@ const ReportPopUp = ({
             type="button"
             size="icon"
             variant="secondary"
-            className="absolute bottom-4 right-4 z-[1000] rounded-full bg-white shadow-md"
+            className="report-popup__gps-button"
             onClick={locateMe}
             aria-label={t("Gunakan lokasi saya")}
           >
-            <LocateFixed className="size-5" />
+            <LocateFixed className="report-popup__icon" />
           </Button>
         </div>
 
         {/* PILIH TITIK */}
-        <div className="shrink-0 space-y-3 bg-white p-4">
-          <div className="grid grid-cols-2 gap-2">
+        <div className="report-popup__controls">
+          <div className="report-popup__point-selector">
             <Button
               type="button"
               variant={activePoint === "start" ? "default" : "outline"}
-              className="h-10 text-xs"
+              className="report-popup__point-selector-button"
               onClick={() => {
                 setIsInitialView(false);
                 onChangeActive("start");
               }}
-            >{t("Titik Awal")}</Button>
+            >
+              {t("Titik Awal")}
+            </Button>
 
             <Button
               type="button"
               variant={activePoint === "end" ? "default" : "outline"}
-              className="h-10 text-xs"
+              className="report-popup__point-selector-button"
               onClick={() => {
                 setIsInitialView(false);
                 onChangeActive("end");
               }}
-            >{t("Titik Akhir")}</Button>
+            >
+              {t("Titik Akhir")}
+            </Button>
           </div>
 
-          <div className="space-y-2 text-xs">
+          <div className="report-popup__point-details">
             {/* DETAIL TITIK AWAL */}
-            <div className="flex items-center gap-3">
-              <span className="size-3 rounded-full bg-black" />
+            <div className="report-popup__point-row">
+              <span className="report-popup__start-marker" />
 
-              <div className="min-w-0">
-                <p className="font-semibold">{t("Titik Awal")}</p>
+              <div className="report-popup__point-copy">
+                <p className="report-popup__point-title">{t("Titik Awal")}</p>
 
-                <p className="truncate text-xs text-gray-600">
+                <p className="report-popup__street-name">
                   {startPoint
                     ? isResolvingStart
                       ? t("Mencari nama jalan...")
@@ -357,25 +362,28 @@ const ReportPopUp = ({
                   !isResolvingStart &&
                   !startStreetLookupFailed &&
                   !startStreetName && (
-                    <p
-                      className="mt-1 text-xs text-amber-700"
-                      role="status"
-                    >{t("Nama jalan tidak ditemukan/berada di luar batas daerah. Geser titik ke ruas jalan yang benar.")}</p>
+                    <p className="report-popup__lookup-warning" role="status">
+                      {t(
+                        "Nama jalan tidak ditemukan/berada di luar batas daerah. Geser titik ke ruas jalan yang benar.",
+                      )}
+                    </p>
                   )}
                 {startPoint && startStreetLookupFailed && (
-                  <p className="mt-1 text-xs text-amber-700" role="status">{t("Nama jalan gagal didapat. Silahkan pilih ulang titik ini.")}</p>
+                  <p className="report-popup__lookup-warning" role="status">
+                    {t("Nama jalan gagal didapat. Silahkan pilih ulang titik ini.")}
+                  </p>
                 )}
               </div>
             </div>
 
             {/* DETAIL TITIK AKHIR */}
-            <div className="flex items-center gap-3">
-              <span className="size-3 rounded-full bg-red-600" />
+            <div className="report-popup__point-row">
+              <span className="report-popup__end-marker" />
 
-              <div className="min-w-0">
-                <p className="font-semibold">{t("Titik Akhir")}</p>
+              <div className="report-popup__point-copy">
+                <p className="report-popup__point-title">{t("Titik Akhir")}</p>
 
-                <p className="truncate text-xs text-gray-600">
+                <p className="report-popup__street-name">
                   {endPoint
                     ? isResolvingEnd
                       ? t("Mencari nama jalan...")
@@ -388,15 +396,14 @@ const ReportPopUp = ({
                   !isResolvingEnd &&
                   !endStreetLookupFailed &&
                   !endStreetName && (
-                    <p
-                      className="mt-1 text-xs text-amber-700"
-                      role="status"
-                    >
-                      {t("Nama jalan tidak ditemukan/berada di luar batas daerah. Geser titik ke ruas jalan yang benar.")}
+                    <p className="report-popup__lookup-warning" role="status">
+                      {t(
+                        "Nama jalan tidak ditemukan/berada di luar batas daerah. Geser titik ke ruas jalan yang benar.",
+                      )}
                     </p>
                   )}
                 {endPoint && endStreetLookupFailed && (
-                  <p className="mt-1 text-xs text-amber-700" role="status">
+                  <p className="report-popup__lookup-warning" role="status">
                     {t("Nama jalan gagal didapat. Silahkan pilih ulang titik ini.")}
                   </p>
                 )}
@@ -405,18 +412,20 @@ const ReportPopUp = ({
           </div>
 
           {/* TOMBOL AKSI */}
-          <div className="grid grid-cols-2 gap-2">
+          <div className="report-popup__point-selector">
             <Button
               type="button"
               variant="outline"
-              className="h-11"
+              className="report-popup__action-button"
               onClick={onReset}
             >
-              <RefreshCcw className="size-5" />{t("Reset")}</Button>
+              <RefreshCcw className="report-popup__icon" />
+              {t("Reset")}
+            </Button>
 
             <Button
               type="button"
-              className="h-11"
+              className="report-popup__action-button"
               disabled={
                 !startPoint ||
                 !endPoint ||
@@ -428,7 +437,9 @@ const ReportPopUp = ({
                 !endStreetName
               }
               onClick={onSave}
-            >{t("Simpan Lokasi")}</Button>
+            >
+              {t("Simpan Lokasi")}
+            </Button>
           </div>
         </div>
       </section>
