@@ -1,4 +1,11 @@
-import { Fragment, useEffect, type ReactNode } from "react";
+import {
+  Fragment,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
 import { Check, Info, TriangleAlert, X } from "lucide-react";
 import type { InfoContentBlock, InfoInlineContent } from "./infoContent";
 import { infoSections } from "./infoContent";
@@ -92,6 +99,61 @@ function renderContentBlock(block: InfoContentBlock, index: number) {
 }
 
 const InfoPopup = ({ open, onClose }: InfoPopupProps) => {
+  const [sheetPosition, setSheetPosition] = useState<
+    "collapsed" | "half" | "expanded"
+  >("expanded");
+  const [dragHeight, setDragHeight] = useState<number | null>(null);
+  const dragStartY = useRef<number | null>(null);
+  const dragStartHeight = useRef<number | null>(null);
+  const dragCurrentHeight = useRef<number | null>(null);
+
+  const handleSheetPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    dragStartY.current = event.clientY;
+    const panel = event.currentTarget.closest(".about-info-popup__surface");
+    if (panel) {
+      dragStartHeight.current = panel.getBoundingClientRect().height;
+      dragCurrentHeight.current = dragStartHeight.current;
+      setDragHeight(dragStartHeight.current);
+    }
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const handleSheetPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (dragStartY.current === null || dragStartHeight.current === null) return;
+    const height = Math.max(
+      Math.min(window.innerHeight * 0.3, 220),
+      Math.min(
+        window.innerHeight * 0.92,
+        dragStartHeight.current + dragStartY.current - event.clientY,
+      ),
+    );
+    dragCurrentHeight.current = height;
+    setDragHeight(height);
+  };
+
+  const handleSheetPointerUp = (event: PointerEvent<HTMLDivElement>) => {
+    if (dragStartY.current === null) return;
+    handleSheetPointerMove(event);
+    dragStartY.current = null;
+    dragStartHeight.current = null;
+    const height = dragCurrentHeight.current;
+    dragCurrentHeight.current = null;
+    setDragHeight(null);
+    if (height === null) return;
+
+    const positions = [
+      { name: "collapsed" as const, height: window.innerHeight * 0.3 },
+      { name: "half" as const, height: window.innerHeight * 0.58 },
+      { name: "expanded" as const, height: window.innerHeight * 0.86 },
+    ];
+    const nearest = positions.reduce((closest, position) =>
+      Math.abs(position.height - height) < Math.abs(closest.height - height)
+        ? position
+        : closest,
+    );
+    setSheetPosition(nearest.name);
+  };
+
   useEffect(() => {
     if (!open) return;
 
@@ -106,11 +168,36 @@ const InfoPopup = ({ open, onClose }: InfoPopupProps) => {
       <section
         aria-labelledby="about-info-popup-title"
         aria-modal="true"
-        className="report-popup__panel report-popup__surface about-info-popup__surface"
+        className={`report-popup__panel report-popup__surface about-info-popup__surface about-info-popup__surface--${sheetPosition}${dragHeight === null ? "" : " about-info-popup__surface--dragging"}`}
+        style={dragHeight === null ? undefined : { height: `${dragHeight}px` }}
         role="dialog"
       >
         <header className="report-popup__header about-info-popup__header">
-          <div className="report-popup__drag-handle" />
+          <div
+            aria-expanded={sheetPosition === "expanded"}
+            aria-label={`Panel informasi ${sheetPosition}. Gunakan tombol panah atas atau bawah untuk mengubah ukuran.`}
+            className="about-info-popup__drag-target"
+            onPointerDown={handleSheetPointerDown}
+            onPointerMove={handleSheetPointerMove}
+            onPointerUp={handleSheetPointerUp}
+            onPointerCancel={handleSheetPointerUp}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowUp") {
+                setSheetPosition((position) =>
+                  position === "collapsed" ? "half" : "expanded",
+                );
+              }
+              if (event.key === "ArrowDown") {
+                setSheetPosition((position) =>
+                  position === "expanded" ? "half" : "collapsed",
+                );
+              }
+            }}
+            role="button"
+            tabIndex={0}
+          >
+            <div className="report-popup__drag-handle" />
+          </div>
 
           <div className="report-popup__header-content about-info-popup__header-content">
             <h2
