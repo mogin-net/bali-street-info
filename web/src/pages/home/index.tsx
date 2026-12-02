@@ -811,13 +811,6 @@ function Home() {
         </div>
 
         <section className="relative min-h-0 min-w-0 flex-1">
-          <div
-            ref={mapContainerRef}
-            className="home-map h-full w-full"
-            role="region"
-            aria-label={t("Peta interaktif wilayah Sanur")}
-          />
-
           {(isLoadingReports || reportsError || roadSegments.length === 0) && (
             <div
               role="status"
@@ -934,6 +927,13 @@ function Home() {
               </Button>
             </div>
           </div>
+
+          <div
+            ref={mapContainerRef}
+            className="home-map h-full w-full"
+            role="region"
+            aria-label={t("Peta interaktif wilayah Sanur")}
+          />
         </section>
 
         <InfoPopup
