@@ -9,6 +9,7 @@ import {
 import { Check, Info, TriangleAlert, X } from "lucide-react";
 import type { InfoContentBlock, InfoInlineContent } from "./infoContent";
 import { infoSections } from "./infoContent";
+import { useLanguage } from "@/i18n";
 import "../../components/report/partials/reportPopup.css";
 import "./about.css";
 
@@ -17,30 +18,39 @@ interface InfoPopupProps {
   onClose: () => void;
 }
 
-function renderInlineContent(content: InfoInlineContent[]): ReactNode[] {
+type Translate = (text: string) => string;
+
+function renderInlineContent(
+  content: InfoInlineContent[],
+  t: Translate,
+): ReactNode[] {
   return content.map((item, index) => {
     if (item.type === "emphasis") {
-      return <strong key={index}>{item.text}</strong>;
+      return <strong key={index}>{t(item.text)}</strong>;
     }
 
     if (item.type === "link") {
       return (
         <a key={index} href={item.href}>
-          {item.text}
+          {t(item.text)}
         </a>
       );
     }
 
-    return <Fragment key={index}>{item.text}</Fragment>;
+    return <Fragment key={index}>{t(item.text)}</Fragment>;
   });
 }
 
-function renderContentBlock(block: InfoContentBlock, index: number) {
+function renderContentBlock(
+  block: InfoContentBlock,
+  index: number,
+  t: Translate,
+) {
   if (block.type === "heading") {
     const Heading = block.level === 3 ? "h3" : "h4";
     return (
       <Heading className="about-info-popup__content-heading" key={index}>
-        {renderInlineContent(block.content)}
+        {renderInlineContent(block.content, t)}
       </Heading>
     );
   }
@@ -54,7 +64,7 @@ function renderContentBlock(block: InfoContentBlock, index: number) {
               {itemIndex + 1}
             </span>
             <span className="about-info-popup__step-copy">
-              {renderInlineContent(item)}
+              {renderInlineContent(item, t)}
             </span>
           </li>
         ))}
@@ -79,10 +89,10 @@ function renderContentBlock(block: InfoContentBlock, index: number) {
             </span>
             <span className="about-info-popup__legend-copy">
               <strong className="about-info-popup__legend-title">
-                {item.title}
+                {t(item.title)}
               </strong>
               <span className="about-info-popup__legend-description">
-                {renderInlineContent(item.description)}
+                {renderInlineContent(item.description, t)}
               </span>
             </span>
           </article>
@@ -93,12 +103,13 @@ function renderContentBlock(block: InfoContentBlock, index: number) {
 
   return (
     <p className="about-info-popup__paragraph" key={index}>
-      {renderInlineContent(block.content)}
+      {renderInlineContent(block.content, t)}
     </p>
   );
 }
 
 const InfoPopup = ({ open, onClose }: InfoPopupProps) => {
+  const { t } = useLanguage();
   const [sheetPosition, setSheetPosition] = useState<
     "collapsed" | "half" | "expanded"
   >("expanded");
@@ -204,11 +215,11 @@ const InfoPopup = ({ open, onClose }: InfoPopupProps) => {
               className="report-popup__title about-info-popup__title"
               id="about-info-popup-title"
             >
-              Informasi Web
+              {t("Informasi Web")}
             </h2>
 
             <button
-              aria-label="Tutup informasi aplikasi"
+              aria-label={t("Tutup informasi aplikasi")}
               className="about-info-popup__close-button"
               onClick={onClose}
               type="button"
@@ -241,9 +252,11 @@ const InfoPopup = ({ open, onClose }: InfoPopupProps) => {
                     className="about-info-popup__section-title-icon about-info-popup__section-title-icon--warning"
                   />
                 )}
-                {section.title}
+                {t(section.title)}
               </h3>
-              {section.content.map(renderContentBlock)}
+              {section.content.map((block, index) =>
+                renderContentBlock(block, index, t),
+              )}
             </section>
           ))}
         </div>
