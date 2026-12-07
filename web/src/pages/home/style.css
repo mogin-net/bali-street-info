@@ -39,7 +39,6 @@ body {
     flex: 1 1 0%;
     height: auto;
     min-height: 0;
-    transition: width 220ms ease, margin-left 220ms ease, flex-basis 220ms ease;
   }
 
   main > section {

@@ -100,6 +100,7 @@ function Home() {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
+  const currentPathnameRef = useRef(location.pathname);
 
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
@@ -108,6 +109,10 @@ function Home() {
   const reportsLayerRef = useRef<LayerGroup | null>(null);
   const searchAbortRef = useRef<AbortController | null>(null);
   const lastSearchAtRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    currentPathnameRef.current = location.pathname;
+  }, [location.pathname]);
 
   useEffect(() => {
     const container = mapContainerRef.current;
@@ -280,7 +285,12 @@ function Home() {
       }
 
       setLocationMessage("");
-      map.flyTo(event.latlng, Math.max(map.getMinZoom(), 17));
+      const isDesktopDetailRoute =
+        currentPathnameRef.current !== "/" &&
+        window.matchMedia("(min-width: 601px)").matches;
+      if (!isDesktopDetailRoute) {
+        map.flyTo(event.latlng, Math.max(map.getMinZoom(), 17));
+      }
     };
 
     const handleLocationError = () => {
@@ -302,7 +312,7 @@ function Home() {
 
     if (navigator.geolocation) {
       map.locate({
-        setView: true,
+        setView: false,
         enableHighAccuracy: true,
         timeout: 10000,
         maximumAge: 0,
