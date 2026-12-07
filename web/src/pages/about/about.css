@@ -3,7 +3,23 @@ body.about-info-popup-open {
 }
 
 .about-info-popup__surface {
+  display: flex;
+  width: min(92vw, 46rem);
+  height: min(82dvh, 54rem);
   max-height: 82dvh;
+  flex-direction: column;
+  border-radius: 1.25rem;
+  box-shadow: 0 24px 70px rgb(0 0 0 / 24%);
+}
+
+.about-info-popup__overlay {
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.about-info-popup__drag-target {
+  display: none;
 }
 
 .about-info-popup__header {
@@ -278,5 +294,74 @@ body.about-info-popup-open {
   .about-info-popup__section.about-info-popup__section--information,
   .about-info-popup__section.about-info-popup__section--warning {
     padding: 0.875rem;
+  }
+}
+
+@media (max-width: 767px) {
+  .about-info-popup__overlay {
+    align-items: flex-end;
+    justify-content: flex-end;
+    padding: 0;
+  }
+
+  .about-info-popup__surface {
+    width: 100%;
+    height: min(86dvh, 56rem);
+    max-height: calc(100dvh - max(1rem, env(safe-area-inset-top)));
+    border-radius: 1.5rem 1.5rem 0 0;
+  }
+
+  .about-info-popup__drag-target {
+    display: flex;
+    min-height: 1.25rem;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .about-info-popup__surface {
+    transition: height 220ms ease;
+  }
+
+  .about-info-popup__surface--collapsed {
+    height: 30dvh;
+    min-height: 14rem;
+  }
+
+  .about-info-popup__surface--half {
+    height: 58dvh;
+  }
+
+  .about-info-popup__surface--expanded {
+    height: min(86dvh, 56rem);
+  }
+
+  .about-info-popup__surface--dragging {
+    transition: none;
+    user-select: none;
+  }
+
+  .about-info-popup__close-button {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .about-info-popup__content {
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-info-popup__surface {
+    transition: none;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .about-info-popup__surface {
+    width: min(86vw, 52rem);
+    height: min(84dvh, 58rem);
+    max-height: calc(100dvh - 3rem);
   }
 }
