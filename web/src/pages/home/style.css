@@ -31,6 +31,22 @@ body {
   outline-offset: -3px;
 }
 
+/* The detail route narrows the existing map container on desktop. */
+@media (min-width: 601px) {
+  main:has(.detail-info-layout:not(.detail-info-layout--collapsed)) > section {
+    width: calc(100% - clamp(380px, 32vw, 620px));
+    margin-left: clamp(380px, 32vw, 620px);
+    flex: 1 1 0%;
+    height: auto;
+    min-height: 0;
+    transition: width 220ms ease, margin-left 220ms ease, flex-basis 220ms ease;
+  }
+
+  main > section {
+    min-height: 0;
+  }
+}
+
 /* ==================== KONTROL ZOOM (SERAGAM DENGAN TOMBOL LOKASI SAYA) ==================== */
 .home-map .leaflet-bottom.leaflet-right .leaflet-control-zoom {
   margin-right: 12px;

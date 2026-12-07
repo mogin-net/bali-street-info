@@ -9,6 +9,8 @@ import {
   Motorbike,
   Users,
   MessageSquare,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 
 import "./style.css";
@@ -29,12 +31,25 @@ function DetailInfo() {
   const location = useLocation();
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const collapseButtonRef = useRef<HTMLButtonElement>(null);
+  const expandButtonRef = useRef<HTMLButtonElement>(null);
   const [report, setReport] = useState<ReportDetailData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [voteError, setVoteError] = useState<string | null>(null);
   const [voteMessage, setVoteMessage] = useState<string | null>(null);
   const [isSubmittingVote, setIsSubmittingVote] = useState(false);
+  const [isPanelCollapsed, setIsPanelCollapsed] = useState(false);
+  const [isDesktopLayout, setIsDesktopLayout] = useState(() =>
+    window.matchMedia("(min-width: 601px)").matches,
+  );
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(min-width: 601px)");
+    const updateLayout = () => setIsDesktopLayout(mediaQuery.matches);
+    mediaQuery.addEventListener("change", updateLayout);
+    return () => mediaQuery.removeEventListener("change", updateLayout);
+  }, []);
 
   const onClose = () => {
     const navigationState = location.state as
@@ -55,6 +70,11 @@ function DetailInfo() {
     closeButtonRef.current?.focus();
   }, [isLoading, reportId]);
 
+  useEffect(() => {
+    if (isPanelCollapsed) expandButtonRef.current?.focus();
+    else collapseButtonRef.current?.focus();
+  }, [isPanelCollapsed]);
+
   const handleDialogKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Escape") {
       event.preventDefault();
@@ -63,7 +83,7 @@ function DetailInfo() {
       return;
     }
 
-    if (event.key !== "Tab") return;
+    if (event.key !== "Tab" || isDesktopLayout) return;
 
     const focusableElements = dialogRef.current?.querySelectorAll<HTMLElement>(
       'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
@@ -282,16 +302,31 @@ function DetailInfo() {
   return (
     <>
       {pageMetadata}
-      <div className="popup-overlay" onClick={onClose}>
+      <div
+        className={`popup-overlay detail-info-layout${isPanelCollapsed ? " detail-info-layout--collapsed" : ""}`}
+        onClick={onClose}
+      >
         <div
           ref={dialogRef}
-          className="popup"
+          className="popup detail-info-panel"
           role="dialog"
-          aria-modal="true"
+          aria-modal={!isDesktopLayout && !isPanelCollapsed}
           aria-labelledby="road-detail-title"
+          inert={isPanelCollapsed}
           onKeyDown={handleDialogKeyDown}
           onClick={(e) => e.stopPropagation()}
         >
+          <button
+            ref={collapseButtonRef}
+            type="button"
+            className="detail-panel-toggle detail-panel-toggle--collapse"
+            aria-label={t("Sembunyikan panel")}
+            title={t("Sembunyikan panel")}
+            aria-expanded={!isPanelCollapsed}
+            onClick={() => setIsPanelCollapsed(true)}
+          >
+            <ChevronLeft size={20} aria-hidden="true" />
+          </button>
           <div className="popup-top">
             <button ref={closeButtonRef} type="button" className="popup-close" onClick={onClose}>
               {t("Tutup")}
@@ -403,6 +438,22 @@ function DetailInfo() {
             </div>
           </div>
         </div>
+        {isPanelCollapsed && (
+          <button
+            ref={expandButtonRef}
+            type="button"
+            className="detail-panel-toggle detail-panel-toggle--expand"
+            aria-label={t("Tampilkan panel")}
+            title={t("Tampilkan panel")}
+            aria-expanded={false}
+            onClick={(event) => {
+              event.stopPropagation();
+              setIsPanelCollapsed(false);
+            }}
+          >
+            <ChevronRight size={20} aria-hidden="true" />
+          </button>
+        )}
       </div>
     </>
   );

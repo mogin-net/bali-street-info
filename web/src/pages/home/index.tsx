@@ -109,6 +109,36 @@ function Home() {
   const searchAbortRef = useRef<AbortController | null>(null);
   const lastSearchAtRef = useRef<number | null>(null);
 
+  useEffect(() => {
+    const container = mapContainerRef.current;
+    if (!container) return;
+
+    const isDesktop = window.matchMedia("(min-width: 601px)").matches;
+    let resizeFrame = 0;
+    let resizeTimeout = 0;
+    const resizeObserver = new ResizeObserver(() => {
+      if (!isDesktop) {
+        cancelAnimationFrame(resizeFrame);
+        resizeFrame = requestAnimationFrame(() => {
+          mapRef.current?.invalidateSize({ pan: false });
+        });
+        return;
+      }
+
+      window.clearTimeout(resizeTimeout);
+      resizeTimeout = window.setTimeout(() => {
+        mapRef.current?.invalidateSize({ pan: false });
+      }, 260);
+    });
+    resizeObserver.observe(container);
+
+    return () => {
+      cancelAnimationFrame(resizeFrame);
+      window.clearTimeout(resizeTimeout);
+      resizeObserver.disconnect();
+    };
+  }, []);
+
   const [activeCategory, setActiveCategory] = useState<Category>("Semua");
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
   const [isInfoPopupOpen, setIsInfoPopupOpen] = useState(false);
