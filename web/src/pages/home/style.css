@@ -32,7 +32,7 @@ body {
 }
 
 /* The detail route narrows the existing map container on desktop. */
-@media (min-width: 601px) {
+@media (min-width: 1024px) {
   main:has(.detail-info-layout:not(.detail-info-layout--collapsed)) > section {
     width: calc(100% - clamp(380px, 32vw, 620px));
     margin-left: clamp(380px, 32vw, 620px);
