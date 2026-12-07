@@ -50,6 +50,7 @@
     "reportShort": "Report",
     "markerClosed": "{street} is closed",
     "markerOpen": "{street} has reopened",
+    "markerOpenDetail": "Open road report details",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out"
   },

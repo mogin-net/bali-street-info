@@ -16,6 +16,12 @@ import "./about.css";
 interface InfoPopupProps {
   open: boolean;
   onClose: () => void;
+  title?: ReactNode;
+  children?: ReactNode;
+  overlayClassName?: string;
+  hideTitle?: boolean;
+  dialogLabel?: string;
+  detailCloseButton?: boolean;
 }
 
 type Translate = (text: string) => string;
@@ -108,7 +114,16 @@ function renderContentBlock(
   );
 }
 
-const InfoPopup = ({ open, onClose }: InfoPopupProps) => {
+const InfoPopup = ({
+  open,
+  onClose,
+  title,
+  children,
+  overlayClassName = "",
+  hideTitle = false,
+  dialogLabel,
+  detailCloseButton = false,
+}: InfoPopupProps) => {
   const { t } = useLanguage();
   const [sheetPosition, setSheetPosition] = useState<
     "collapsed" | "half" | "expanded"
@@ -175,9 +190,10 @@ const InfoPopup = ({ open, onClose }: InfoPopupProps) => {
   if (!open) return null;
 
   return (
-    <div className="report-popup__overlay about-info-popup">
+    <div className={`report-popup__overlay about-info-popup ${overlayClassName}`.trim()}>
       <section
-        aria-labelledby="about-info-popup-title"
+        aria-labelledby={hideTitle ? undefined : "about-info-popup-title"}
+        aria-label={hideTitle ? dialogLabel : undefined}
         aria-modal="true"
         className={`report-popup__panel report-popup__surface about-info-popup__surface about-info-popup__surface--${sheetPosition}${dragHeight === null ? "" : " about-info-popup__surface--dragging"}`}
         style={dragHeight === null ? undefined : { height: `${dragHeight}px` }}
@@ -210,27 +226,43 @@ const InfoPopup = ({ open, onClose }: InfoPopupProps) => {
             <div className="report-popup__drag-handle" />
           </div>
 
-          <div className="report-popup__header-content about-info-popup__header-content">
-            <h2
-              className="report-popup__title about-info-popup__title"
-              id="about-info-popup-title"
-            >
-              {t("Informasi Web")}
-            </h2>
+          <div
+            className={`report-popup__header-content about-info-popup__header-content${hideTitle ? " about-info-popup__header-content--no-title" : ""}`}
+          >
+            {!hideTitle && (
+              <h2
+                className="report-popup__title about-info-popup__title"
+                id="about-info-popup-title"
+              >
+                {title ?? t("Informasi Web")}
+              </h2>
+            )}
 
-            <button
-              aria-label={t("Tutup informasi aplikasi")}
-              className="about-info-popup__close-button"
-              onClick={onClose}
-              type="button"
-            >
-              <X aria-hidden="true" className="about-info-popup__close-icon" />
-            </button>
+            {detailCloseButton ? (
+              <button
+                aria-label="Close Detail Info"
+                className="detail-info-close"
+                onClick={onClose}
+                title="Close"
+                type="button"
+              >
+                <X aria-hidden="true" className="about-info-popup__close-icon" />
+              </button>
+            ) : (
+              <button
+                aria-label={t("Tutup informasi aplikasi")}
+                className="about-info-popup__close-button"
+                onClick={onClose}
+                type="button"
+              >
+                <X aria-hidden="true" className="about-info-popup__close-icon" />
+              </button>
+            )}
           </div>
         </header>
 
         <div className="about-info-popup__content">
-          {infoSections.map((section) => (
+          {children ?? infoSections.map((section) => (
             <section
               aria-labelledby={`about-info-section-${section.id}`}
               className={`about-info-popup__section${section.variant ? ` about-info-popup__section--${section.variant}` : ""}`}

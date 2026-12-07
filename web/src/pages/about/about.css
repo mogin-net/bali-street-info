@@ -18,6 +18,15 @@ body.about-info-popup-open {
   padding: 1.5rem;
 }
 
+.about-info-popup--detail {
+  background: transparent;
+  pointer-events: none;
+}
+
+.about-info-popup--detail > .about-info-popup__surface {
+  pointer-events: auto;
+}
+
 .about-info-popup__drag-target {
   display: none;
 }
@@ -31,6 +40,10 @@ body.about-info-popup-open {
 
 .about-info-popup__header-content {
   min-height: 2.75rem;
+}
+
+.about-info-popup__header-content--no-title {
+  justify-content: flex-end;
 }
 
 .about-info-popup__title {

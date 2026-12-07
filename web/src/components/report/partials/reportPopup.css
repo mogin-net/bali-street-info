@@ -60,7 +60,7 @@
 }
 
 .report-popup__instructions {
-  @apply text-[11px] text-gray-500;
+  @apply text-xs text-gray-600;
 }
 
 .report-popup__map-container {
@@ -108,11 +108,11 @@
 }
 
 .report-popup__street-name {
-  @apply truncate text-[10px] text-gray-500;
+  @apply truncate text-xs text-gray-600;
 }
 
 .report-popup__lookup-warning {
-  @apply mt-1 text-[10px] text-amber-700;
+  @apply mt-1 text-xs text-amber-700;
 }
 
 .report-popup__end-marker {
