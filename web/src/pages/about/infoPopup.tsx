@@ -202,7 +202,8 @@ const InfoPopup = ({
         <header className="report-popup__header about-info-popup__header">
           <div
             aria-expanded={sheetPosition === "expanded"}
-            aria-label={`Panel informasi ${sheetPosition}. Gunakan tombol panah atas atau bawah untuk mengubah ukuran.`}
+            aria-label={t("Panel informasi {position}. Gunakan tombol panah atas atau bawah untuk mengubah ukuran.")
+              .replace("{position}", t({ collapsed: "diciutkan", half: "setengah terbuka", expanded: "diperluas" }[sheetPosition]))}
             className="about-info-popup__drag-target"
             onPointerDown={handleSheetPointerDown}
             onPointerMove={handleSheetPointerMove}
@@ -240,10 +241,10 @@ const InfoPopup = ({
 
             {detailCloseButton ? (
               <button
-                aria-label="Close Detail Info"
+                aria-label={t("Tutup detail laporan")}
                 className="detail-info-close"
                 onClick={onClose}
-                title="Close"
+                title={t("Tutup")}
                 type="button"
               >
                 <X aria-hidden="true" className="about-info-popup__close-icon" />

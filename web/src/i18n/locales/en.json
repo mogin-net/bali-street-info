@@ -124,7 +124,13 @@
     "ui60": "Report not found.",
     "ui61": "This report has expired and no longer accepts confirmations.",
     "ui62": "You have already confirmed this report.",
-    "ui63": "The request could not be processed. Check your connection and try again."
+    "ui63": "The request could not be processed. Check your connection and try again.",
+    "sheetResizeLabel": "Location panel {position}. Use the up or down arrow keys to resize.",
+    "sheetCollapsed": "collapsed",
+    "sheetHalf": "half open",
+    "sheetExpanded": "expanded",
+    "optionalDescription": "Issue Description (Optional)",
+    "closurePlaceholder": "Briefly and clearly describe the reason for the closure..."
   },
   "detail": {
     "loading": "Loading report details...",
@@ -151,7 +157,13 @@
     "ui16": "The report has expired; your confirmation was not saved.",
     "ui17": "This report has expired and no longer accepts confirmations.",
     "ui18": "Road condition report details for Sanur, Bali.",
-    "status": "Status"
+    "status": "Status",
+    "descriptionLabel": "Description",
+    "descriptionFallback": "This road is closed due to {category}.",
+    "dialogLabel": "Report details",
+    "closeLabel": "Close report details",
+    "collapsePanel": "Hide panel",
+    "expandPanel": "Show panel"
   },
   "seo": {
     "reportTitle": "Submit a Road Report | Sanur Road Closure Map",
@@ -196,6 +208,7 @@
     "liability": "The application is provided \"as is\" without any warranties. To the extent permitted by law, the developers and operators are not liable for any losses, damage, delays, costs, or inconvenience arising from the use of the application or reliance on its information.",
     "agreement": "By using this application, you agree to the terms and limitations above.",
     "popupTitle": "About This Website",
-    "closeLabel": "Close application information"
+    "closeLabel": "Close application information",
+    "resizePanelLabel": "Information panel {position}. Use the up or down arrow keys to resize."
   }
 }

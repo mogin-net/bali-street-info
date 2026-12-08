@@ -266,15 +266,15 @@ const ReportList = ({
             )}
             {routePreview && (
               <p className="report-form__status-note" role="status">
-                Titik menempel ke jalan: awal{" "}
-                {routePreview.start_snap_distance_m.toFixed(1)} m, akhir{" "}
-                {routePreview.end_snap_distance_m.toFixed(1)} m. Panjang jalur
-                sekitar {Math.round(routePreview.route_length_m)} m.
+                {t("Titik menempel ke jalan: awal {start} m, akhir {end} m. Panjang jalur sekitar {length} m.")
+                  .replace("{start}", routePreview.start_snap_distance_m.toFixed(1))
+                  .replace("{end}", routePreview.end_snap_distance_m.toFixed(1))
+                  .replace("{length}", String(Math.round(routePreview.route_length_m)))}
               </p>
             )}
             {routePreviewError && (
               <p className="report-form__error-note" role="alert">
-                {routePreviewError}
+                {t(routePreviewError)}
               </p>
             )}
           </div>
@@ -282,7 +282,7 @@ const ReportList = ({
           {/* LOKASI JALAN */}
           <div className="report-form__section">
             <label className="report-form__section-label">
-              Lokasi Jalan <span className="report-form__required-mark">*</span>
+              {t("Lokasi Jalan")} <span className="report-form__required-mark">*</span>
             </label>
 
             {!(startPoint && endPoint) && (
@@ -293,9 +293,7 @@ const ReportList = ({
               >
                 <MapPin className="report-form__location-icon" />
 
-                <span className="report-form__location-picker-copy">
-                  Klik untuk pilih lokasi penutupan
-                </span>
+                <span className="report-form__location-picker-copy">{t("Klik untuk pilih lokasi penutupan")}</span>
 
                 <span className="report-form__location-picker-indicator">
                   ◎
@@ -513,13 +511,13 @@ const ReportList = ({
         <div className="report-form__submit-footer">
           {validationError && (
             <p className="report-form__validation-error" role="alert">
-              {validationError}
+              {t(validationError.replace(/Nama jalan (.+) tidak ditemukan\./, "Nama jalan {points} tidak ditemukan."))
+                .replace("{points}", (validationError.match(/Nama jalan (.+) tidak ditemukan\./)?.[1] ?? "")
+                  .split(" dan ").map((point) => t(point)).join(t(" dan ")))}
             </p>
           )}
           <Button type="submit" className="report-form__submit-button">
-            <Send className="report-form__submit-icon" />
-            Kirim Laporan
-          </Button>
+            <Send className="report-form__submit-icon" />{t("Kirim Laporan")}</Button>
         </div>
       </form>
 
@@ -536,17 +534,12 @@ const ReportList = ({
           showCloseButton={false}
         >
           <DialogHeader>
-            <DialogTitle className="report-form__dialog-title">
-              Apakah anda sudah yakin?
-            </DialogTitle>
+            <DialogTitle className="report-form__dialog-title">{t("Apakah anda sudah yakin?")}</DialogTitle>
 
-            <DialogDescription className="report-form__dialog-description">
-              Pastikan seluruh informasi laporan yang Anda masukkan sudah benar
-              sebelum mengirim laporan.
-            </DialogDescription>
+            <DialogDescription className="report-form__dialog-description">{t("Pastikan seluruh informasi laporan yang Anda masukkan sudah benar sebelum mengirim laporan.")}</DialogDescription>
             {submitError && (
               <p className="report-form__error-note" role="alert">
-                {submitError}
+                {t(submitError)}
               </p>
             )}
           </DialogHeader>
@@ -577,13 +570,9 @@ const ReportList = ({
           showCloseButton={false}
         >
           <DialogHeader>
-            <DialogTitle className="report-form__success-title">
-              Laporan diterima
-            </DialogTitle>
+            <DialogTitle className="report-form__success-title">{t("Laporan diterima")}</DialogTitle>
 
-            <DialogDescription className="report-form__success-description">
-              Terima kasih telah mengisi informasi penutupan jalan.
-            </DialogDescription>
+            <DialogDescription className="report-form__success-description">{t("Terima kasih telah mengisi informasi penutupan jalan.")}</DialogDescription>
           </DialogHeader>
           <button
             type="button"

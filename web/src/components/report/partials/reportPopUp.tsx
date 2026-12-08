@@ -297,7 +297,8 @@ const ReportPopUp = ({
             onPointerCancel={handleSheetPointerUp}
             role="button"
             aria-expanded={sheetPosition === "expanded"}
-            aria-label={`Panel lokasi ${sheetPosition}. Gunakan tombol panah atas atau bawah untuk mengubah ukuran.`}
+            aria-label={t("Panel lokasi {position}. Gunakan tombol panah atas atau bawah untuk mengubah ukuran.")
+              .replace("{position}", t({ collapsed: "diciutkan", half: "setengah terbuka", expanded: "diperluas" }[sheetPosition]))}
             tabIndex={0}
             onKeyDown={(event) => {
               if (event.key === "ArrowUp") {
@@ -317,7 +318,7 @@ const ReportPopUp = ({
 
           <div className="report-popup__header-content">
             <h2 className="report-popup__title">
-              Pilih Lokasi Penutupan Jalan
+              {t("Pilih Lokasi Penutupan Jalan")}
             </h2>
 
             <Button

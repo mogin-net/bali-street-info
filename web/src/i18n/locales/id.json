@@ -124,7 +124,13 @@
     "ui60": "Laporan tidak ditemukan.",
     "ui61": "Laporan ini sudah kedaluwarsa dan tidak menerima konfirmasi baru.",
     "ui62": "Anda sudah mengirim konfirmasi untuk laporan ini.",
-    "ui63": "Permintaan belum dapat diproses. Periksa koneksi lalu coba lagi."
+    "ui63": "Permintaan belum dapat diproses. Periksa koneksi lalu coba lagi.",
+    "sheetResizeLabel": "Panel lokasi {position}. Gunakan tombol panah atas atau bawah untuk mengubah ukuran.",
+    "sheetCollapsed": "diciutkan",
+    "sheetHalf": "setengah terbuka",
+    "sheetExpanded": "diperluas",
+    "optionalDescription": "Deskripsi Masalah (Opsional)",
+    "closurePlaceholder": "Tulis alasan penutupan jalan dengan singkat dan jelas..."
   },
   "detail": {
     "loading": "Memuat detail laporan...",
@@ -151,7 +157,13 @@
     "ui16": "Laporan telah kedaluwarsa; konfirmasi tidak disimpan.",
     "ui17": "Laporan ini sudah kedaluwarsa dan tidak menerima konfirmasi.",
     "ui18": "Detail laporan kondisi jalan di kawasan Sanur, Bali.",
-    "status": "Status"
+    "status": "Status",
+    "descriptionLabel": "Deskripsi",
+    "descriptionFallback": "Jalan ini ditutup karena ada {category}.",
+    "dialogLabel": "Detail laporan",
+    "closeLabel": "Tutup detail laporan",
+    "collapsePanel": "Sembunyikan panel",
+    "expandPanel": "Tampilkan panel"
   },
   "seo": {
     "reportTitle": "Buat Laporan Jalan | Peta Penutupan Jalan Sanur",
@@ -196,6 +208,7 @@
     "liability": "Aplikasi tersedia \"sebagaimana adanya\" tanpa jaminan apa pun. Sejauh hukum mengizinkan, pengembang dan pengelola tidak bertanggung jawab atas kerugian, kerusakan, keterlambatan, biaya, atau ketidaknyamanan akibat penggunaan aplikasi atau ketergantungan pada informasinya.",
     "agreement": "Dengan memakai aplikasi ini, Anda menyetujui ketentuan dan batasan di atas.",
     "popupTitle": "Informasi Web",
-    "closeLabel": "Tutup informasi aplikasi"
+    "closeLabel": "Tutup informasi aplikasi",
+    "resizePanelLabel": "Panel informasi {position}. Gunakan tombol panah atas atau bawah untuk mengubah ukuran."
   }
 }
