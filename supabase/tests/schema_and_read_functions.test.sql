@@ -1,13 +1,13 @@
 -- Tests the parts of the database the other test files do not cover:
--- row level security and privileges, table constraints, get_report_detail()
--- and get_nearest_street_name().
+-- row level security and privileges, table constraints, get_report_detail(),
+-- get_nearest_street_name() and the category filter of get_home_road_segments().
 --
 -- Test data sits in the sea south of Bali (around -9.5, 115.5), so the seeded
 -- OpenStreetMap streets are never within range of it.
 BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT plan(34);
+SELECT plan(38);
 
 -- ---------------------------------------------------------------------------
 -- Row level security and privileges
@@ -113,6 +113,22 @@ VALUES
     ('b0000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000002', TRUE),
     ('b0000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000003', FALSE),
     ('b0000000-0000-4000-8000-000000000001', NULL, FALSE);
+
+-- A closed report in the same category whose 72-hour window has elapsed, but
+-- which expire_stale_reports() has not marked as expired yet.
+INSERT INTO public.reports (uuid, category, status, dt_created)
+VALUES (
+    'b0000000-0000-4000-8000-000000000002', 'upacara', 'closed',
+    statement_timestamp() - INTERVAL '73 hours'
+);
+
+INSERT INTO public.report_street_segments (
+    report_uuid, street_uuid, start_fraction, end_fraction, segment_order
+)
+VALUES (
+    'b0000000-0000-4000-8000-000000000002',
+    'a0000000-0000-4000-8000-000000000003', 0.0, 1.0, 1
+);
 
 -- ---------------------------------------------------------------------------
 -- Constraints
@@ -238,6 +254,36 @@ SELECT is(
     public.get_nearest_street_name(95, 115.5005),
     NULL,
     'get_nearest_street_name returns NULL for an invalid latitude'
+);
+
+-- ---------------------------------------------------------------------------
+-- get_home_road_segments(p_category)
+-- ---------------------------------------------------------------------------
+
+SELECT is(
+    (SELECT count(*) FROM pg_proc
+     WHERE proname = 'get_home_road_segments'
+       AND pronamespace = 'public'::REGNAMESPACE),
+    1::BIGINT,
+    'there is exactly one get_home_road_segments function (no ambiguous overloads)'
+);
+
+SELECT ok(
+    EXISTS (SELECT 1 FROM public.get_home_road_segments('upacara')
+            WHERE report_id = 'b0000000-0000-4000-8000-000000000001'),
+    'get_home_road_segments(category) shows an active report in that category'
+);
+
+SELECT ok(
+    NOT EXISTS (SELECT 1 FROM public.get_home_road_segments('perbaikan')
+                WHERE report_id = 'b0000000-0000-4000-8000-000000000001'),
+    'get_home_road_segments(category) hides reports in other categories'
+);
+
+SELECT ok(
+    NOT EXISTS (SELECT 1 FROM public.get_home_road_segments('upacara')
+                WHERE report_id = 'b0000000-0000-4000-8000-000000000002'),
+    'get_home_road_segments(category) hides a report older than 72 hours before Cron expires it'
 );
 
 -- ---------------------------------------------------------------------------
