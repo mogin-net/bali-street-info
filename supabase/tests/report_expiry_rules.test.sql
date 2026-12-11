@@ -23,7 +23,7 @@ VALUES
 INSERT INTO public.reports (
     uuid, category, status, dt_created, last_confirmed_at, actual_opened_at
 )
-SELECT test.report_uuid, 'Lainnya',
+SELECT test.report_uuid, 'lainnya',
        CASE test.case_name
            WHEN 'open_71h59' THEN 'open'
            WHEN 'open_72h' THEN 'open'

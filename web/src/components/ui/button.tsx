@@ -54,4 +54,7 @@ function Button({
   );
 }
 
+// shadcn/ui exports the variants next to the component so other components can
+// style links as buttons; this only affects hot reload of this one file.
+// eslint-disable-next-line react-refresh/only-export-components
 export { Button, buttonVariants };
