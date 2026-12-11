@@ -336,7 +336,7 @@ const ReportPopUp = ({
           </div>
 
           <p className="report-popup__instructions">
-            Pilih titik awal dan titik akhir pada peta.
+            {t("Pilih titik awal dan titik akhir pada peta.")}
           </p>
         </div>
 
@@ -431,7 +431,7 @@ const ReportPopUp = ({
               <span className="report-popup__start-marker" />
 
               <div className="report-popup__point-copy">
-                <p className="report-popup__point-title">Titik Awal</p>
+                <p className="report-popup__point-title">{t("Titik Awal")}</p>
 
                 <p className="report-popup__street-name">
                   {startPoint
@@ -454,7 +454,7 @@ const ReportPopUp = ({
                   )}
                 {startPoint && startStreetLookupFailed && (
                   <p className="report-popup__lookup-warning" role="status">
-                    Nama jalan gagal didapat. Silahkan pilih ulang titik ini.
+                    {t("Nama jalan gagal didapat. Silahkan pilih ulang titik ini.")}
                   </p>
                 )}
               </div>
@@ -465,7 +465,7 @@ const ReportPopUp = ({
               <span className="report-popup__end-marker" />
 
               <div className="report-popup__point-copy">
-                <p className="report-popup__point-title">Titik Akhir</p>
+                <p className="report-popup__point-title">{t("Titik Akhir")}</p>
 
                 <p className="report-popup__street-name">
                   {endPoint
@@ -488,8 +488,7 @@ const ReportPopUp = ({
                   )}
                 {endPoint && endStreetLookupFailed && (
                   <p className="report-popup__lookup-warning" role="status">
-                    Nama jalan gagal didapat. Silahkan pilih Nama jalan gagal
-                    diperiksa. Silahkan pilih ulang titik ini. ulang titik ini.
+                    {t("Nama jalan gagal didapat. Silahkan pilih ulang titik ini.")}
                   </p>
                 )}
               </div>
@@ -505,7 +504,7 @@ const ReportPopUp = ({
               onClick={onReset}
             >
               <RefreshCcw className="report-popup__icon" />
-              Reset
+              {t("Reset")}
             </Button>
 
             <Button

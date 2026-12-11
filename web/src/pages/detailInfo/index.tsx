@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import {
   MapPin,
   Construction,
@@ -9,10 +9,13 @@ import {
   Motorbike,
   Users,
   MessageSquare,
+  ChevronLeft,
+  ChevronRight,
+  X,
 } from "lucide-react";
 
 import "./style.css";
-import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   getReportDetail,
   submitReportConfirmation,
@@ -21,6 +24,7 @@ import {
 import { getReportErrorMessage } from "@/services/reportService";
 import PageMetadata from "@/components/PageMetadata";
 import { useLanguage } from "@/i18n";
+import InfoPopup from "../about/infoPopup";
 
 interface LoadedReport {
   reportId: string;
@@ -32,6 +36,11 @@ function DetailInfo() {
   const { language, t } = useLanguage();
   const { reportId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const collapseButtonRef = useRef<HTMLButtonElement>(null);
+  const expandButtonRef = useRef<HTMLButtonElement>(null);
   const [loaded, setLoaded] = useState<LoadedReport | null>(null);
   // The loaded result only counts once it belongs to the report in the URL,
   // so switching reports shows the loading state without resetting state.
@@ -41,8 +50,71 @@ function DetailInfo() {
   const [voteError, setVoteError] = useState<string | null>(null);
   const [voteMessage, setVoteMessage] = useState<string | null>(null);
   const [isSubmittingVote, setIsSubmittingVote] = useState(false);
+  const [isPanelCollapsed, setIsPanelCollapsed] = useState(false);
+  const [isDesktopLayout, setIsDesktopLayout] = useState(() =>
+    window.matchMedia("(min-width: 1024px)").matches,
+  );
 
-  const onClose = () => navigate("/");
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(min-width: 1024px)");
+    const updateLayout = () => setIsDesktopLayout(mediaQuery.matches);
+    mediaQuery.addEventListener("change", updateLayout);
+    return () => mediaQuery.removeEventListener("change", updateLayout);
+  }, []);
+
+  const onClose = () => {
+    const navigationState = location.state as
+      | { returnFocusReportId?: string }
+      | null;
+    const returnFocusReportId = navigationState?.returnFocusReportId;
+
+    navigate(
+      "/",
+      returnFocusReportId
+        ? { state: { restoreFocusReportId: returnFocusReportId } }
+        : undefined,
+    );
+  };
+
+  useEffect(() => {
+    if (isLoading) return;
+    closeButtonRef.current?.focus();
+  }, [isLoading, reportId]);
+
+  useEffect(() => {
+    if (isPanelCollapsed) expandButtonRef.current?.focus();
+    else collapseButtonRef.current?.focus();
+  }, [isPanelCollapsed]);
+
+  const handleDialogKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      onClose();
+      return;
+    }
+
+    if (event.key !== "Tab" || isDesktopLayout) return;
+
+    const focusableElements = dialogRef.current?.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    );
+    if (!focusableElements?.length) {
+      event.preventDefault();
+      return;
+    }
+
+    const firstElement = focusableElements[0];
+    const lastElement = focusableElements[focusableElements.length - 1];
+
+    if (event.shiftKey && document.activeElement === firstElement) {
+      event.preventDefault();
+      lastElement.focus();
+    } else if (!event.shiftKey && document.activeElement === lastElement) {
+      event.preventDefault();
+      firstElement.focus();
+    }
+  };
   const streetNameForTitle = report?.streetName.replace(/^jalan\s+/i, "");
   const metadataTitle = report
     ? language === "id"
@@ -93,7 +165,24 @@ function DetailInfo() {
     return (
       <>
         {pageMetadata}
-        <div className="popup-overlay">{t("Memuat detail laporan...")}</div>
+        {isDesktopLayout ? (
+          <div className="popup-overlay" role="status" aria-live="polite">
+            {t("Memuat detail laporan...")}
+          </div>
+        ) : (
+          <InfoPopup
+            open
+            onClose={onClose}
+            overlayClassName="about-info-popup--detail"
+            hideTitle
+            dialogLabel="Detail Info"
+            detailCloseButton
+          >
+            <p role="status" aria-live="polite">
+              {t("Memuat detail laporan...")}
+            </p>
+          </InfoPopup>
+        )}
       </>
     );
   }
@@ -102,18 +191,38 @@ function DetailInfo() {
     return (
       <>
         {pageMetadata}
-        <div className="popup-overlay" onClick={onClose}>
-          <div
-            className="popup"
-            role="alert"
-            onClick={(event) => event.stopPropagation()}
+        {isDesktopLayout ? (
+          <div className="popup-overlay" onClick={onClose}>
+            <div
+              className="popup"
+              ref={dialogRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label={t("Detail laporan gagal dimuat.")}
+              onKeyDown={handleDialogKeyDown}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <p>{t(loadError)}</p>
+              <button ref={closeButtonRef} type="button" className="popup-close" onClick={onClose}>
+                {t("Kembali ke peta")}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <InfoPopup
+            open
+            onClose={onClose}
+            overlayClassName="about-info-popup--detail"
+            hideTitle
+            dialogLabel="Detail Info"
+            detailCloseButton
           >
-            <p>{t(loadError)}</p>
-            <button className="popup-close" onClick={onClose}>
+            <p role="alert">{t(loadError)}</p>
+            <button type="button" className="popup-close" onClick={onClose}>
               {t("Kembali ke peta")}
             </button>
-          </div>
-        </div>
+          </InfoPopup>
+        )}
       </>
     );
   }
@@ -236,129 +345,182 @@ function DetailInfo() {
     value: roadData.description,
   };
 
-  return (
+  const detailContent = (
     <>
-      {pageMetadata}
-      <div className="popup-overlay" onClick={onClose}>
-        <div
-          className="popup"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="road-detail-title"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="popup-top">
-            <button className="popup-close" onClick={onClose}>
-              {t("Tutup")}
-            </button>
-          </div>
+      <div className="road-header">
+        <h2 id="road-detail-title">{roadData.name}</h2>
 
-          <div className="road-header">
-            <h2 id="road-detail-title">{roadData.name}</h2>
+        <p className="road-location">
+          <MapPin size={16} />
+          {roadData.location}
+        </p>
 
-            <p className="road-location">
-              <MapPin size={16} />
-              {roadData.location}
-            </p>
+        <span className="road-status">
+          {report.status === "closed" ? (
+            <CircleX size={14} />
+          ) : report.status === "open" ? (
+            <CircleCheck size={14} />
+          ) : (
+            <Clock size={14} />
+          )}
+          {t(roadStatus)}
+        </span>
+      </div>
 
-            <span className="road-status">
-              {report.status === "closed" ? (
-                <CircleX size={14} />
-              ) : report.status === "open" ? (
-                <CircleCheck size={14} />
-              ) : (
-                <Clock size={14} />
-              )}
-              {t(roadStatus)}
-            </span>
-          </div>
+      <div className="road-information">
+        {infoItems.map((item) => {
+          const Icon = item.icon;
 
-          <div className="road-information">
-            {infoItems.map((item) => {
-              const Icon = item.icon;
-
-              return (
-                <div className="info-item" key={t(item.label)}>
-                  <span className="info-label">
-                    <Icon size={16} />
-                    {t(item.label)}
-                  </span>
-
-                  <p>{item.value}</p>
-                </div>
-              );
-            })}
-
-            <div className="info-item">
+          return (
+            <div className="info-item" key={t(item.label)}>
               <span className="info-label">
-                <Users size={16} />
-                {t("Jumlah Konfirmasi")}
+                <Icon size={16} />
+                {t(item.label)}
               </span>
 
-              <div className="confirmation-counts">
-                <div className="confirmation-count-row">
-                  <span>
-                    <CircleX size={14} />
-                    {t("Ditutup")}
-                  </span>
-
-                  <strong>{report.closedCount}</strong>
-                </div>
-
-                <div className="confirmation-count-row">
-                  <span>
-                    <CircleCheck size={14} />
-                    {t("Dibuka")}
-                  </span>
-
-                  <strong>{report.openCount}</strong>
-                </div>
-              </div>
+              <p>{item.value}</p>
             </div>
-          </div>
+          );
+        })}
 
-          <div className="info-item">
-            <span className="info-label">
-              <MessageSquare size={16} />
-              {descriptionItem.label}
-            </span>
+        <div className="info-item">
+          <span className="info-label">
+            <Users size={16} />
+            {t("Jumlah Konfirmasi")}
+          </span>
 
-            <p>{descriptionItem.value}</p>
-          </div>
+          <div className="confirmation-counts">
+            <div className="confirmation-count-row">
+              <span>
+                <CircleX size={14} />
+                {t("Ditutup")}
+              </span>
+              <strong>{report.closedCount}</strong>
+            </div>
 
-          <div className="road-confirmation">
-            <h3>{t("Konfirmasi Kondisi Jalan")}</h3>
-
-            {report.status === "expired" && (
-              <p role="status">
-                {t(
-                  "Laporan ini sudah kedaluwarsa dan tidak menerima konfirmasi.",
-                )}
-              </p>
-            )}
-            {voteError && <p role="alert">{t(voteError)}</p>}
-            {voteMessage && <p role="status">{t(voteMessage)}</p>}
-
-            <div className="confirmation-buttons">
-              <button
-                onClick={() => void submitConfirmation(true)}
-                disabled={isSubmittingVote || report.status === "expired"}
-              >
-                <CircleX size={16} />
-                {t("Masih Ditutup")}
-              </button>
-
-              <button
-                onClick={() => void submitConfirmation(false)}
-                disabled={isSubmittingVote || report.status === "expired"}
-              >
-                <CircleCheck size={16} />
-                {t("Sudah Dibuka")}
-              </button>
+            <div className="confirmation-count-row">
+              <span>
+                <CircleCheck size={14} />
+                {t("Dibuka")}
+              </span>
+              <strong>{report.openCount}</strong>
             </div>
           </div>
         </div>
       </div>
+
+      <div className="info-item">
+        <span className="info-label">
+          <MessageSquare size={16} />
+          {descriptionItem.label}
+        </span>
+        <p>{descriptionItem.value}</p>
+      </div>
+
+      <div className="road-confirmation">
+        <h3>{t("Konfirmasi Kondisi Jalan")}</h3>
+
+        {report.status === "expired" && (
+          <p role="status">
+            {t("Laporan ini sudah kedaluwarsa dan tidak menerima konfirmasi.")}
+          </p>
+        )}
+        {voteError && <p role="alert">{t(voteError)}</p>}
+        {voteMessage && <p role="status">{t(voteMessage)}</p>}
+
+        <div className="confirmation-buttons">
+          <button
+            onClick={() => void submitConfirmation(true)}
+            disabled={isSubmittingVote || report.status === "expired"}
+          >
+            <CircleX size={16} />
+            {t("Masih Ditutup")}
+          </button>
+
+          <button
+            onClick={() => void submitConfirmation(false)}
+            disabled={isSubmittingVote || report.status === "expired"}
+          >
+            <CircleCheck size={16} />
+            {t("Sudah Dibuka")}
+          </button>
+        </div>
+      </div>
+    </>
+  );
+
+  return (
+    <>
+      {pageMetadata}
+      {isDesktopLayout ? (
+        <div
+          className={`popup-overlay detail-info-layout${isPanelCollapsed ? " detail-info-layout--collapsed" : ""}`}
+          onClick={onClose}
+        >
+          <div
+            ref={dialogRef}
+            className="popup detail-info-panel"
+            role="dialog"
+            aria-modal={!isPanelCollapsed}
+            aria-labelledby="road-detail-title"
+            inert={isPanelCollapsed}
+            onKeyDown={handleDialogKeyDown}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              ref={collapseButtonRef}
+              type="button"
+              className="detail-panel-toggle detail-panel-toggle--collapse"
+              aria-label={t("Sembunyikan panel")}
+              title={t("Sembunyikan panel")}
+              aria-expanded={!isPanelCollapsed}
+              onClick={() => setIsPanelCollapsed(true)}
+            >
+              <ChevronLeft size={20} aria-hidden="true" />
+            </button>
+            <div className="popup-top">
+              <button
+                ref={closeButtonRef}
+                type="button"
+                className="detail-info-close"
+                aria-label="Close Detail Info"
+                title="Close"
+                onClick={onClose}
+              >
+                <X aria-hidden="true" />
+              </button>
+            </div>
+            {detailContent}
+          </div>
+          {isPanelCollapsed && (
+            <button
+              ref={expandButtonRef}
+              type="button"
+              className="detail-panel-toggle detail-panel-toggle--expand"
+              aria-label={t("Tampilkan panel")}
+              title={t("Tampilkan panel")}
+              aria-expanded={false}
+              onClick={(event) => {
+                event.stopPropagation();
+                setIsPanelCollapsed(false);
+              }}
+            >
+              <ChevronRight size={20} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      ) : (
+        <InfoPopup
+          open
+          onClose={onClose}
+          overlayClassName="about-info-popup--detail"
+          hideTitle
+          dialogLabel="Detail Info"
+          detailCloseButton
+        >
+          {detailContent}
+        </InfoPopup>
+      )}
     </>
   );
 }

@@ -99,9 +99,10 @@ describe("DetailInfo page", () => {
 
     renderDetail();
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Detail laporan gagal dimuat.",
-    );
+    // The desktop and mobile layouts wrap the message differently.
+    expect(
+      await screen.findByText("Detail laporan gagal dimuat.", { selector: "p" }),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Kembali ke peta" }));
 
