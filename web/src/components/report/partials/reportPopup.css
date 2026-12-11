@@ -60,7 +60,7 @@
 }
 
 .report-popup__instructions {
-  @apply text-[11px] text-gray-500;
+  @apply text-xs text-gray-600;
 }
 
 .report-popup__map-container {
@@ -108,11 +108,11 @@
 }
 
 .report-popup__street-name {
-  @apply truncate text-[10px] text-gray-500;
+  @apply truncate text-xs text-gray-600;
 }
 
 .report-popup__lookup-warning {
-  @apply mt-1 text-[10px] text-amber-700;
+  @apply mt-1 text-xs text-amber-700;
 }
 
 .report-popup__end-marker {
@@ -121,4 +121,164 @@
 
 .report-popup__action-button {
   @apply h-11;
+}
+
+.report-popup__drag-target {
+  display: flex;
+  min-height: 1.25rem;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  cursor: grab;
+}
+
+@media (min-width: 1024px) {
+  .report-popup__overlay {
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+  }
+
+  .report-popup__surface {
+    display: grid;
+    width: min(94vw, 76rem);
+    height: min(82dvh, 52rem);
+    max-height: calc(100dvh - 3rem);
+    grid-template-columns: minmax(0, 1.55fr) minmax(19rem, 0.85fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    border-radius: 1.25rem;
+    box-shadow: 0 24px 70px rgb(0 0 0 / 24%);
+  }
+
+  .report-popup__header {
+    grid-column: 1 / -1;
+    padding: 1rem 1.25rem 0.875rem;
+  }
+
+  .report-popup__drag-target {
+    display: none;
+  }
+
+  .report-popup__title {
+    font-size: 1rem;
+  }
+
+  .report-popup__instructions {
+    font-size: 0.8125rem;
+  }
+
+  .report-popup__map-container {
+    min-height: 20rem;
+  }
+
+  .report-popup__controls {
+    min-height: 0;
+    overflow-y: auto;
+    border-left: 1px solid #e5e7eb;
+    padding: 1.25rem;
+  }
+
+  .report-popup__street-name,
+  .report-popup__point-details {
+    font-size: 0.8125rem;
+  }
+
+  .report-popup__street-name,
+  .report-popup__lookup-warning {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .report-popup__overlay {
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+  }
+
+  .report-popup__surface {
+    display: grid;
+    width: min(90vw, 48rem);
+    height: min(84dvh, 54rem);
+    max-height: calc(100dvh - 3rem);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(10rem, 0.9fr) minmax(0, 1.1fr);
+    border-radius: 1.25rem;
+    box-shadow: 0 24px 70px rgb(0 0 0 / 24%);
+  }
+
+  .report-popup__header {
+    padding: 1rem 1.25rem 0.5rem;
+  }
+
+  .report-popup__drag-target {
+    display: none;
+  }
+
+  .report-popup__controls {
+    min-height: 0;
+    overflow-y: auto;
+    border-top: 1px solid #e5e7eb;
+    padding: 1rem 1.25rem;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) and (orientation: landscape) {
+  .report-popup__surface {
+    width: min(94vw, 68rem);
+    grid-template-columns: minmax(0, 1.35fr) minmax(17rem, 0.9fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .report-popup__header {
+    grid-column: 1 / -1;
+  }
+
+  .report-popup__controls {
+    border-top: 0;
+    border-left: 1px solid #e5e7eb;
+  }
+}
+
+@media (max-width: 767px) {
+  .report-popup__overlay {
+    justify-content: flex-end;
+    padding-top: 0;
+  }
+
+  .report-popup__surface {
+    height: 54dvh;
+    min-height: 18rem;
+    max-height: calc(100dvh - max(1.5rem, env(safe-area-inset-top)));
+    transition: height 220ms ease;
+  }
+
+  .report-popup__surface--collapsed {
+    height: 30dvh;
+    min-height: 14rem;
+  }
+
+  .report-popup__surface--expanded {
+    height: 88dvh;
+  }
+
+  .report-popup__surface--dragging {
+    transition: none;
+    user-select: none;
+  }
+
+  .report-popup__controls {
+    max-height: 52%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .report-popup__surface {
+    transition: none;
+  }
 }

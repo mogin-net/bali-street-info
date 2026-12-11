@@ -1,11 +1,13 @@
 import { ArrowLeft } from "lucide-react";
 import { Button } from "../ui/button";
+import { useLanguage } from "@/i18n";
 
 interface HeadProps {
   onBack?: () => void;
 }
 
 const Head = ({ onBack }: HeadProps) => {
+  const { t } = useLanguage();
   return (
     <header className="report-header">
       <Button
@@ -13,14 +15,12 @@ const Head = ({ onBack }: HeadProps) => {
         variant="ghost"
         size="icon"
         onClick={onBack}
-        aria-label="Kembali"
+        aria-label={t("Kembali")}
       >
         <ArrowLeft className="report-header__back-icon" />
       </Button>
 
-      <h1 className="report-header__title">
-        Lapor Penutupan Jalan
-      </h1>
+      <h1 className="report-header__title">Lapor Penutupan Jalan</h1>
     </header>
   );
 };
