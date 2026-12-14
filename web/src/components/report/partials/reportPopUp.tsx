@@ -139,14 +139,18 @@ const MapResizeHandler = () => {
 // Mengarahkan peta ke titik yang sedang dipilih
 const MapViewportHandler = ({ point }: { point: LocationPoint | null }) => {
   const map = useMap();
+  // Depend on the coordinates, not the object, so a new object for the same
+  // point does not move the map again.
+  const lat = point?.lat;
+  const lng = point?.lng;
 
   useEffect(() => {
-    if (!point) return;
+    if (lat === undefined || lng === undefined) return;
 
-    map.setView([point.lat, point.lng], Math.max(map.getZoom(), 15), {
+    map.setView([lat, lng], Math.max(map.getZoom(), 15), {
       animate: true,
     });
-  }, [map, point?.lat, point?.lng]);
+  }, [map, lat, lng]);
 
   return null;
 };

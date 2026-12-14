@@ -26,6 +26,12 @@ import PageMetadata from "@/components/PageMetadata";
 import { useLanguage } from "@/i18n";
 import InfoPopup from "../about/infoPopup";
 
+interface LoadedReport {
+  reportId: string;
+  report: ReportDetailData | null;
+  error: string | null;
+}
+
 function DetailInfo() {
   const { language, t } = useLanguage();
   const { reportId } = useParams();
@@ -35,9 +41,12 @@ function DetailInfo() {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const collapseButtonRef = useRef<HTMLButtonElement>(null);
   const expandButtonRef = useRef<HTMLButtonElement>(null);
-  const [report, setReport] = useState<ReportDetailData | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState<LoadedReport | null>(null);
+  // The loaded result only counts once it belongs to the report in the URL,
+  // so switching reports shows the loading state without resetting state.
+  const isLoading = !loaded || loaded.reportId !== reportId;
+  const report = isLoading ? null : loaded.report;
+  const loadError = isLoading ? null : loaded.error;
   const [voteError, setVoteError] = useState<string | null>(null);
   const [voteMessage, setVoteMessage] = useState<string | null>(null);
   const [isSubmittingVote, setIsSubmittingVote] = useState(false);
@@ -120,19 +129,20 @@ function DetailInfo() {
     if (!reportId) return;
 
     let isCurrent = true;
-    setIsLoading(true);
-    setLoadError(null);
 
     getReportDetail(reportId)
       .then((data) => {
-        if (isCurrent) setReport(data);
+        if (isCurrent) setLoaded({ reportId, report: data, error: null });
       })
       .catch((error) => {
         console.error("Gagal memuat detail laporan:", error);
-        if (isCurrent) setLoadError("Detail laporan gagal dimuat.");
-      })
-      .finally(() => {
-        if (isCurrent) setIsLoading(false);
+        if (isCurrent) {
+          setLoaded({
+            reportId,
+            report: null,
+            error: "Detail laporan gagal dimuat.",
+          });
+        }
       });
 
     return () => {
@@ -270,13 +280,16 @@ function DetailInfo() {
         report.reportId,
         isStillClosed,
       );
-      setReport((current) =>
-        current
+      setLoaded((current) =>
+        current?.report
           ? {
               ...current,
-              status: result.reportStatus,
-              closedCount: result.closedCount,
-              openCount: result.openCount,
+              report: {
+                ...current.report,
+                status: result.reportStatus,
+                closedCount: result.closedCount,
+                openCount: result.openCount,
+              },
             }
           : current,
       );

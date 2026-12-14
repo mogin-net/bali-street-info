@@ -3,5 +3,13 @@
   "private": true,
   "workspaces": [
     "web"
-  ]
+  ],
+  "scripts": {
+    "supabase:start": "supabase start",
+    "supabase:stop": "supabase stop",
+    "supabase:status": "supabase status -o env"
+  },
+  "devDependencies": {
+    "supabase": "^3.6.0"
+  }
 }
