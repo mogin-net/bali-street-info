@@ -7,7 +7,10 @@
   "scripts": {
     "supabase:start": "supabase start",
     "supabase:stop": "supabase stop",
-    "supabase:status": "supabase status -o env"
+    "supabase:status": "supabase status -o env",
+    "supabase:push:prod": "SUPABASE_ENV=production supabase db push --remote",
+    "supabase:seed:prod": "SUPABASE_ENV=production supabase db push --remote --include-seed",
+    "supabase:login": "supabase login"
   },
   "devDependencies": {
     "supabase": "^3.6.0"
