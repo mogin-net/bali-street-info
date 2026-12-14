@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useLanguage } from "@/i18n";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import {
   MapContainer,
   TileLayer,
@@ -99,6 +100,19 @@ const MapClickHandler = ({
 // Memperbarui ukuran peta ketika popup ditampilkan
 const MapResizeHandler = () => {
   const map = useMap();
+  const { t } = useLanguage();
+
+  useEffect(() => {
+    const controls = map.getContainer();
+    for (const [selector, label] of [
+      [".leaflet-control-zoom-in", t("Perbesar")],
+      [".leaflet-control-zoom-out", t("Perkecil")],
+    ]) {
+      const button = controls.querySelector(selector);
+      button?.setAttribute("title", label);
+      button?.setAttribute("aria-label", label);
+    }
+  }, [map, t]);
 
   useEffect(() => {
     const resizeMap = () => {
@@ -154,8 +168,62 @@ const ReportPopUp = ({
   onSave,
   onClose,
 }: ReportPopUpProps) => {
+  const { t } = useLanguage();
   const [isInitialView, setIsInitialView] = useState(true);
+  const [sheetPosition, setSheetPosition] = useState<
+    "collapsed" | "half" | "expanded"
+  >("half");
+  const [dragHeight, setDragHeight] = useState<number | null>(null);
   const initialLocationRequested = useRef(false);
+  const dragStartY = useRef<number | null>(null);
+  const dragStartHeight = useRef<number | null>(null);
+  const dragCurrentHeight = useRef<number | null>(null);
+
+  const handleSheetPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    dragStartY.current = event.clientY;
+    const panel = event.currentTarget.closest(".report-popup__surface");
+    if (panel) {
+      dragStartHeight.current = panel.getBoundingClientRect().height;
+      dragCurrentHeight.current = dragStartHeight.current;
+      setDragHeight(dragStartHeight.current);
+    }
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const handleSheetPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (dragStartY.current === null || dragStartHeight.current === null) return;
+    const minHeight = Math.min(window.innerHeight * 0.3, 220);
+    const maxHeight = window.innerHeight * 0.92;
+    const height = Math.max(
+      minHeight,
+      Math.min(maxHeight, dragStartHeight.current + dragStartY.current - event.clientY),
+    );
+    dragCurrentHeight.current = height;
+    setDragHeight(height);
+  };
+
+  const handleSheetPointerUp = (event: PointerEvent<HTMLDivElement>) => {
+    if (dragStartY.current === null) return;
+    handleSheetPointerMove(event);
+    dragStartY.current = null;
+    dragStartHeight.current = null;
+    const height = dragCurrentHeight.current;
+    dragCurrentHeight.current = null;
+    setDragHeight(null);
+    if (height === null) return;
+
+    const positions = [
+      { name: "collapsed" as const, height: window.innerHeight * 0.3 },
+      { name: "half" as const, height: window.innerHeight * 0.54 },
+      { name: "expanded" as const, height: window.innerHeight * 0.88 },
+    ];
+    const nearest = positions.reduce((closest, position) =>
+      Math.abs(position.height - height) < Math.abs(closest.height - height)
+        ? position
+        : closest,
+    );
+    setSheetPosition(nearest.name);
+  };
 
   useEffect(() => {
     if (
@@ -187,7 +255,7 @@ const ReportPopUp = ({
 
   const locateMe = () => {
     if (!navigator.geolocation) {
-      alert("Browser tidak mendukung lokasi perangkat.");
+      alert(t("Browser tidak mendukung lokasi perangkat."));
       return;
     }
 
@@ -203,7 +271,9 @@ const ReportPopUp = ({
         onChangeActive("start");
       },
       () => {
-        alert("Lokasi tidak dapat diakses. Silakan pilih titik secara manual.");
+        alert(
+          t("Lokasi tidak dapat diakses. Silakan pilih titik secara manual."),
+        );
       },
     );
   };
@@ -213,10 +283,37 @@ const ReportPopUp = ({
 
   return (
     <div className="report-popup report-popup__overlay">
-      <section className="report-popup__panel report-popup__surface">
+      <section
+        className={`report-popup__panel report-popup__surface report-popup__surface--${sheetPosition}${dragHeight === null ? "" : " report-popup__surface--dragging"}`}
+        style={dragHeight === null ? undefined : { height: `${dragHeight}px` }}
+      >
         {/* HEADER POPUP */}
         <div className="report-popup__header">
-          <div className="report-popup__drag-handle" />
+          <div
+            className="report-popup__drag-target"
+            onPointerDown={handleSheetPointerDown}
+            onPointerMove={handleSheetPointerMove}
+            onPointerUp={handleSheetPointerUp}
+            onPointerCancel={handleSheetPointerUp}
+            role="button"
+            aria-expanded={sheetPosition === "expanded"}
+            aria-label={`Panel lokasi ${sheetPosition}. Gunakan tombol panah atas atau bawah untuk mengubah ukuran.`}
+            tabIndex={0}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowUp") {
+                setSheetPosition((position) =>
+                  position === "collapsed" ? "half" : "expanded",
+                );
+              }
+              if (event.key === "ArrowDown") {
+                setSheetPosition((position) =>
+                  position === "expanded" ? "half" : "collapsed",
+                );
+              }
+            }}
+          >
+            <div className="report-popup__drag-handle" />
+          </div>
 
           <div className="report-popup__header-content">
             <h2 className="report-popup__title">
@@ -228,14 +325,14 @@ const ReportPopUp = ({
               size="icon"
               variant="ghost"
               onClick={onClose}
-              aria-label="Tutup"
+              aria-label={t("Tutup")}
             >
               <X className="report-popup__icon" />
             </Button>
           </div>
 
           <p className="report-popup__instructions">
-            Pilih titik awal dan titik akhir pada peta.
+            {t("Pilih titik awal dan titik akhir pada peta.")}
           </p>
         </div>
 
@@ -290,7 +387,7 @@ const ReportPopUp = ({
             variant="secondary"
             className="report-popup__gps-button"
             onClick={locateMe}
-            aria-label="Gunakan lokasi saya"
+            aria-label={t("Gunakan lokasi saya")}
           >
             <LocateFixed className="report-popup__icon" />
           </Button>
@@ -308,7 +405,7 @@ const ReportPopUp = ({
                 onChangeActive("start");
               }}
             >
-              Titik Awal
+              {t("Titik Awal")}
             </Button>
 
             <Button
@@ -320,7 +417,7 @@ const ReportPopUp = ({
                 onChangeActive("end");
               }}
             >
-              Titik Akhir
+              {t("Titik Akhir")}
             </Button>
           </div>
 
@@ -330,32 +427,30 @@ const ReportPopUp = ({
               <span className="report-popup__start-marker" />
 
               <div className="report-popup__point-copy">
-                <p className="report-popup__point-title">Titik Awal</p>
+                <p className="report-popup__point-title">{t("Titik Awal")}</p>
 
                 <p className="report-popup__street-name">
                   {startPoint
                     ? isResolvingStart
-                      ? "Mencari nama jalan..."
+                      ? t("Mencari nama jalan...")
                       : startStreetLookupFailed
-                        ? "Nama jalan gagal diperiksa"
-                        : (startStreetName ?? "Nama jalan tidak ditemukan")
-                    : "Belum dipilih"}
+                        ? t("Nama jalan gagal diperiksa")
+                        : (startStreetName ?? t("Nama jalan tidak ditemukan"))
+                    : t("Belum dipilih")}
                 </p>
                 {startPoint &&
                   !isResolvingStart &&
                   !startStreetLookupFailed &&
                   !startStreetName && (
-                    <p
-                      className="report-popup__lookup-warning"
-                      role="status"
-                    >
-                      Nama jalan tidak ditemukan/berada di luar batas daerah.
-                      Geser titik ke ruas jalan yang benar.
+                    <p className="report-popup__lookup-warning" role="status">
+                      {t(
+                        "Nama jalan tidak ditemukan/berada di luar batas daerah. Geser titik ke ruas jalan yang benar.",
+                      )}
                     </p>
                   )}
                 {startPoint && startStreetLookupFailed && (
                   <p className="report-popup__lookup-warning" role="status">
-                    Nama jalan gagal didapat. Silahkan pilih ulang titik ini.
+                    {t("Nama jalan gagal didapat. Silahkan pilih ulang titik ini.")}
                   </p>
                 )}
               </div>
@@ -366,33 +461,30 @@ const ReportPopUp = ({
               <span className="report-popup__end-marker" />
 
               <div className="report-popup__point-copy">
-                <p className="report-popup__point-title">Titik Akhir</p>
+                <p className="report-popup__point-title">{t("Titik Akhir")}</p>
 
                 <p className="report-popup__street-name">
                   {endPoint
                     ? isResolvingEnd
-                      ? "Mencari nama jalan..."
+                      ? t("Mencari nama jalan...")
                       : endStreetLookupFailed
-                        ? "Nama jalan gagal diperiksa"
-                        : (endStreetName ?? "Nama jalan tidak ditemukan")
-                    : "Belum dipilih"}
+                        ? t("Nama jalan gagal diperiksa")
+                        : (endStreetName ?? t("Nama jalan tidak ditemukan"))
+                    : t("Belum dipilih")}
                 </p>
                 {endPoint &&
                   !isResolvingEnd &&
                   !endStreetLookupFailed &&
                   !endStreetName && (
-                    <p
-                      className="report-popup__lookup-warning"
-                      role="status"
-                    >
-                      Nama jalan tidak ditemukan/berada di luar batas daerah.
-                      Geser titik ke ruas jalan yang benar.{" "}
+                    <p className="report-popup__lookup-warning" role="status">
+                      {t(
+                        "Nama jalan tidak ditemukan/berada di luar batas daerah. Geser titik ke ruas jalan yang benar.",
+                      )}
                     </p>
                   )}
                 {endPoint && endStreetLookupFailed && (
                   <p className="report-popup__lookup-warning" role="status">
-                    Nama jalan gagal didapat. Silahkan pilih Nama jalan gagal
-                    diperiksa. Silahkan pilih ulang titik ini. ulang titik ini.
+                    {t("Nama jalan gagal didapat. Silahkan pilih ulang titik ini.")}
                   </p>
                 )}
               </div>
@@ -408,7 +500,7 @@ const ReportPopUp = ({
               onClick={onReset}
             >
               <RefreshCcw className="report-popup__icon" />
-              Reset
+              {t("Reset")}
             </Button>
 
             <Button
@@ -426,7 +518,7 @@ const ReportPopUp = ({
               }
               onClick={onSave}
             >
-              Simpan Lokasi
+              {t("Simpan Lokasi")}
             </Button>
           </div>
         </div>

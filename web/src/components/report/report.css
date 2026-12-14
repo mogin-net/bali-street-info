@@ -122,6 +122,11 @@
   background-color: #f9fafb;
 }
 
+.report-form__category-option:focus-within {
+  outline: 2px solid #191919;
+  outline-offset: 2px;
+}
+
 .report-form__vehicle-option {
   display: flex;
   cursor: pointer;
@@ -215,7 +220,7 @@
 }
 
 .report-form__section-hint {
-  @apply text-[11px] text-gray-400;
+  @apply text-xs text-gray-500;
 }
 
 .report-form__option-grid {
@@ -239,7 +244,7 @@
 }
 
 .report-form__vehicle-hint {
-  @apply block text-[10px] text-gray-500;
+  @apply block text-xs text-gray-500;
 }
 
 .report-form__description-input {

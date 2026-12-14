@@ -1,3 +1,4 @@
+import { useLanguage } from "@/i18n";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { getReportErrorMessage, submitReport } from "@/services/reportService";
@@ -75,6 +76,7 @@ const ReportList = ({
   routePreviewError,
   onOpenLocation,
 }: ReportFormProps) => {
+  const { t } = useLanguage();
   const navigate = useNavigate();
 
   // STATE POPUP
@@ -312,24 +314,25 @@ const ReportList = ({
 
                 <div className="report-form__route-details">
                   <div>
-                    <p className="report-form__section-label">Titik Awal</p>
+                    <p className="report-form__section-label">{t("Titik Awal")}</p>
                     <p className="report-form__street-name">
                       {isResolvingStart
-                        ? "Mencari nama jalan..."
+                        ? t("Mencari nama jalan...")
                         : startStreetLookupFailed
-                          ? "Nama jalan gagal diperiksa"
-                          : (startStreetName ?? "Nama jalan tidak ditemukan")}
+                          ? t("Nama jalan gagal diperiksa")
+                          : (startStreetName ??
+                            t("Nama jalan tidak ditemukan"))}
                     </p>
                   </div>
 
                   <div>
-                    <p className="report-form__section-label">Titik Akhir</p>
+                    <p className="report-form__section-label">{t("Titik Akhir")}</p>
                     <p className="report-form__street-name">
                       {isResolvingEnd
-                        ? "Mencari nama jalan..."
+                        ? t("Mencari nama jalan...")
                         : endStreetLookupFailed
-                          ? "Nama jalan gagal diperiksa"
-                          : (endStreetName ?? "Nama jalan tidak ditemukan")}
+                          ? t("Nama jalan gagal diperiksa")
+                          : (endStreetName ?? t("Nama jalan tidak ditemukan"))}
                     </p>
                   </div>
                 </div>
@@ -341,11 +344,11 @@ const ReportList = ({
           <div className="report-form__section">
             <div>
               <label className="report-form__section-label">
-                Kategori <span className="report-form__required-mark">*</span>
+                {t("Kategori")} <span className="report-form__required-mark">*</span>
               </label>
 
               <p className="report-form__section-hint">
-                Pilih penyebab penutupan jalan yang terjadi di lokasi ini.
+                {t("Pilih penyebab penutupan jalan yang terjadi di lokasi ini.")}
               </p>
             </div>
 
@@ -363,7 +366,7 @@ const ReportList = ({
                 <Construction className="report-form__option-icon" />
 
                 <span>
-                  <span className="report-form__option-label">Perbaikan</span>
+                  <span className="report-form__option-label">{t("Perbaikan")}</span>
                 </span>
               </label>
 
@@ -379,7 +382,7 @@ const ReportList = ({
                 <Ticket className="report-form__option-icon" />
 
                 <span>
-                  <span className="report-form__option-label">Upacara</span>
+                  <span className="report-form__option-label">{t("Upacara")}</span>
                 </span>
               </label>
 
@@ -395,7 +398,7 @@ const ReportList = ({
                 <SquareExclamationPoint className="report-form__option-icon" />
 
                 <span>
-                  <span className="report-form__option-label">Bencana</span>
+                  <span className="report-form__option-label">{t("Bencana")}</span>
                 </span>
               </label>
 
@@ -411,7 +414,7 @@ const ReportList = ({
                 <SportShoe className="report-form__option-icon" />
 
                 <span>
-                  <span className="report-form__option-label">Event</span>
+                  <span className="report-form__option-label">{t("Event")}</span>
                 </span>
               </label>
 
@@ -427,7 +430,7 @@ const ReportList = ({
                 <ListPlus className="report-form__option-icon" />
 
                 <span>
-                  <span className="report-form__option-label">Lainnya</span>
+                  <span className="report-form__option-label">{t("Lainnya")}</span>
                 </span>
               </label>
             </div>
@@ -437,12 +440,12 @@ const ReportList = ({
           <div className="report-form__section">
             <div>
               <label className="report-form__section-label">
-                Akses Kendaraan{" "}
+                {t("Akses Kendaraan")}{" "}
                 <span className="report-form__required-mark">*</span>
               </label>
 
               <p className="report-form__section-hint">
-                Pilih kendaraan yang tidak dapat melewati jalan ini.
+                {t("Pilih kendaraan yang tidak dapat melewati jalan ini.")}
               </p>
             </div>
 
@@ -460,10 +463,10 @@ const ReportList = ({
                 <CarFront className="report-form__option-icon" />
 
                 <span>
-                  <span className="report-form__option-label">Mobil</span>
+                  <span className="report-form__option-label">{t("Mobil")}</span>
 
                   <span className="report-form__vehicle-hint">
-                    Dilarang lewat
+                    {t("Dilarang lewat")}
                   </span>
                 </span>
               </label>
@@ -481,10 +484,10 @@ const ReportList = ({
                 <Motorbike className="report-form__option-icon" />
 
                 <span>
-                  <span className="report-form__option-label">Motor</span>
+                  <span className="report-form__option-label">{t("Motor")}</span>
 
                   <span className="report-form__vehicle-hint">
-                    Dilarang lewat
+                    {t("Dilarang lewat")}
                   </span>
                 </span>
               </label>
@@ -494,12 +497,12 @@ const ReportList = ({
           {/* DESKRIPSI OPSIONAL */}
           <div className="report-form__section">
             <label className="report-form__section-label">
-              Deskripsi Masalah (Opsional)
+              {t("Deskripsi Masalah (Opsional)")}
             </label>
 
             <Textarea
               name="description"
-              placeholder="Tulis alasan penutupan jalan dengan singkat dan jelas..."
+              placeholder={t("Tulis alasan penutupan jalan dengan singkat dan jelas...")}
               maxLength={280}
               className="report-form__description-input"
             />
@@ -554,14 +557,14 @@ const ReportList = ({
               variant="outline"
               onClick={() => setIsConfirmOpen(false)}
             >
-              Tidak
+              {t("Tidak")}
             </Button>
             <Button
               type="button"
               onClick={handleConfirmSubmit}
               disabled={isSubmitting}
             >
-              {isSubmitting ? "Mengirim..." : "Iya"}
+              {isSubmitting ? t("Mengirim...") : t("Iya")}
             </Button>{" "}
           </DialogFooter>
         </DialogContent>
@@ -584,7 +587,7 @@ const ReportList = ({
           </DialogHeader>
           <button
             type="button"
-            aria-label="Kembali ke Homepage"
+            aria-label={t("Kembali ke Homepage")}
             onClick={navigateHomeFromSuccess}
             className="report-form__success-overlay-button"
           />

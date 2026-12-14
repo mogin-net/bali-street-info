@@ -26,6 +26,26 @@ body {
   height: 100%;
 }
 
+.home-map:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: -3px;
+}
+
+/* The detail route narrows the existing map container on desktop. */
+@media (min-width: 1024px) {
+  main:has(.detail-info-layout:not(.detail-info-layout--collapsed)) > section {
+    width: calc(100% - clamp(380px, 32vw, 620px));
+    margin-left: clamp(380px, 32vw, 620px);
+    flex: 1 1 0%;
+    height: auto;
+    min-height: 0;
+  }
+
+  main > section {
+    min-height: 0;
+  }
+}
+
 /* ==================== KONTROL ZOOM (SERAGAM DENGAN TOMBOL LOKASI SAYA) ==================== */
 .home-map .leaflet-bottom.leaflet-right .leaflet-control-zoom {
   margin-right: 12px;

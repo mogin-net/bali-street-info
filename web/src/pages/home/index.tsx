@@ -38,6 +38,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import InfoPopup from "../about/infoPopup";
+import PageMetadata from "@/components/PageMetadata";
+import { useLanguage } from "@/i18n";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 // import { mockReports } from "./data";
 import {
   getHomeRoadSegments,
@@ -94,8 +97,10 @@ function escapeHtml(value: string): string {
 }
 
 function Home() {
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
+  const currentPathnameRef = useRef(location.pathname);
 
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
@@ -104,6 +109,40 @@ function Home() {
   const reportsLayerRef = useRef<LayerGroup | null>(null);
   const searchAbortRef = useRef<AbortController | null>(null);
   const lastSearchAtRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    currentPathnameRef.current = location.pathname;
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const container = mapContainerRef.current;
+    if (!container) return;
+
+    const isDesktop = window.matchMedia("(min-width: 601px)").matches;
+    let resizeFrame = 0;
+    let resizeTimeout = 0;
+    const resizeObserver = new ResizeObserver(() => {
+      if (!isDesktop) {
+        cancelAnimationFrame(resizeFrame);
+        resizeFrame = requestAnimationFrame(() => {
+          mapRef.current?.invalidateSize({ pan: false });
+        });
+        return;
+      }
+
+      window.clearTimeout(resizeTimeout);
+      resizeTimeout = window.setTimeout(() => {
+        mapRef.current?.invalidateSize({ pan: false });
+      }, 260);
+    });
+    resizeObserver.observe(container);
+
+    return () => {
+      cancelAnimationFrame(resizeFrame);
+      window.clearTimeout(resizeTimeout);
+      resizeObserver.disconnect();
+    };
+  }, []);
 
   const [activeCategory, setActiveCategory] = useState<Category>("Semua");
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
@@ -171,7 +210,42 @@ function Home() {
     };
   }, [activeCategory, location.pathname]);
 
-  // Siapin peta Leaflet dan aktifin GPS pas awal load
+  useEffect(() => {
+    if (location.pathname !== "/") return;
+
+    const navigationState = location.state as
+      | { restoreFocusReportId?: string }
+      | null;
+    const reportIdToFocus = navigationState?.restoreFocusReportId;
+    if (!reportIdToFocus) return;
+
+    let timeoutId: number | undefined;
+    let attempts = 0;
+    const restoreMarkerFocus = () => {
+      const marker = [...(mapContainerRef.current?.querySelectorAll<HTMLElement>("[data-report-id]") ?? [])]
+        .find((element) => element.dataset.reportId === reportIdToFocus);
+
+      if (marker) {
+        marker.focus();
+        navigate("/", { replace: true, state: null });
+        return;
+      }
+
+      if (attempts < 10) {
+        attempts += 1;
+        timeoutId = window.setTimeout(restoreMarkerFocus, 50);
+      } else {
+        navigate("/", { replace: true, state: null });
+      }
+    };
+
+    restoreMarkerFocus();
+    return () => {
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+    };
+  }, [location.pathname, location.state, navigate]);
+
+  // menyiapkan peta Leaflet dan aktifin GPS pas pertama kali membuka webnya 
   useEffect(() => {
     const container = mapContainerRef.current;
     if (!container) return;
@@ -211,7 +285,12 @@ function Home() {
       }
 
       setLocationMessage("");
-      map.flyTo(event.latlng, Math.max(map.getMinZoom(), 17));
+      const isDesktopDetailRoute =
+        currentPathnameRef.current !== "/" &&
+        window.matchMedia("(min-width: 601px)").matches;
+      if (!isDesktopDetailRoute) {
+        map.flyTo(event.latlng, Math.max(map.getMinZoom(), 17));
+      }
     };
 
     const handleLocationError = () => {
@@ -233,7 +312,7 @@ function Home() {
 
     if (navigator.geolocation) {
       map.locate({
-        setView: true,
+        setView: false,
         enableHighAccuracy: true,
         timeout: 10000,
         maximumAge: 0,
@@ -261,6 +340,20 @@ function Home() {
       map.remove();
     };
   }, []);
+
+  useEffect(() => {
+    searchMarkerRef.current?.setTooltipContent(t("Hasil pencarian"));
+    const controls = mapRef.current?.getContainer();
+    const zoomIn = controls?.querySelector(".leaflet-control-zoom-in");
+    const zoomOut = controls?.querySelector(".leaflet-control-zoom-out");
+    for (const [button, label] of [
+      [zoomIn, t("Perbesar")],
+      [zoomOut, t("Perkecil")],
+    ] as const) {
+      button?.setAttribute("title", label);
+      button?.setAttribute("aria-label", label);
+    }
+  }, [t]);
 
   // Gambar garis rute jalan dan ikon status di peta berdasarkan data yang ada
   const renderReports = useCallback(
@@ -300,7 +393,7 @@ function Home() {
         const isSelected = currentSelectedId === report.reportId;
         const statusColor = isClosed ? "#DC2626" : "#16A34A";
 
-        // Bikin garis rute di peta
+        // membuat garis rute di peta
         const polyline = new Polyline(report.roadPath, {
           color: statusColor,
           weight: isSelected ? 8 : 6,
@@ -311,10 +404,10 @@ function Home() {
 
         polyline.bindTooltip(
           `<div>
-            <strong>${escapeHtml(report.streetName ?? "Jalan tanpa nama")}</strong>
+            <strong>${escapeHtml(report.streetName ?? t("Jalan tanpa nama"))}</strong>
             <br/>
             <span style="color:${statusColor};font-weight:600">
-              ${isClosed ? "Jalan ditutup" : "Jalan sudah dibuka"}
+              ${t(isClosed ? "Jalan ditutup" : "Jalan sudah dibuka")}
             </span>
           </div>`,
           { sticky: true },
@@ -344,7 +437,7 @@ function Home() {
             fillColor: "#111827",
             fillOpacity: 1,
           })
-            .bindTooltip("Titik awal penutupan")
+            .bindTooltip(t("Titik awal penutupan"))
             .addTo(layerGroup);
         }
 
@@ -356,7 +449,7 @@ function Home() {
             fillColor: "#DC2626",
             fillOpacity: 1,
           })
-            .bindTooltip("Titik akhir penutupan")
+            .bindTooltip(t("Titik akhir penutupan"))
             .addTo(layerGroup);
         }
 
@@ -412,9 +505,9 @@ function Home() {
 
         marker.bindTooltip(
           `<div>
-            <strong>${escapeHtml(report.streetName ?? "Jalan tanpa nama")}</strong>
+            <strong>${escapeHtml(report.streetName ?? t("Jalan tanpa nama"))}</strong>
             <br/>
-            <span>${escapeHtml(report.tooltipText)}</span>
+            <span>${escapeHtml(t(isClosed ? "{street} sedang ditutup" : "{street} sudah dibuka kembali").replace("{street}", report.streetName ?? t("Jalan tanpa nama")))}</span>
           </div>`,
           {
             direction: "top",
@@ -426,7 +519,9 @@ function Home() {
           event.originalEvent?.stopPropagation();
 
           setSelectedReportId(report.reportId);
-          navigate(`/detail/${report.reportId}`);
+          navigate(`/detail/${report.reportId}`, {
+            state: { returnFocusReportId: report.reportId },
+          });
 
           mapRef.current?.panTo(markerPosition, {
             animate: true,
@@ -434,13 +529,29 @@ function Home() {
         });
 
         marker.addTo(layerGroup);
+        const markerElement = marker.getElement();
+        markerElement?.setAttribute("data-report-id", report.reportId);
+        markerElement?.setAttribute(
+          "aria-label",
+          `${report.streetName ?? t("Jalan tanpa nama")}. ${t(isClosed ? "Jalan ditutup" : "Jalan sudah dibuka")}. ${t("Buka detail laporan jalan")}`,
+        );
+        markerElement?.setAttribute(
+          "title",
+          `${report.streetName ?? t("Jalan tanpa nama")}. ${t(isClosed ? "Jalan ditutup" : "Jalan sudah dibuka")}`,
+        );
+        markerElement?.addEventListener("keydown", (event: KeyboardEvent) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
+          event.stopPropagation();
+          markerElement.click();
+        });
 
         if (isSelected) {
           marker.openTooltip();
         }
       });
     },
-    [roadSegments, navigate],
+    [roadSegments, navigate, t],
   );
 
   // Update tampilan peta kalau kategori atau datanya berubah
@@ -525,7 +636,7 @@ function Home() {
       fillOpacity: 1,
     }).addTo(map);
 
-    searchMarkerRef.current.bindTooltip("Hasil pencarian", {
+    searchMarkerRef.current.bindTooltip(t("Hasil pencarian"), {
       direction: "top",
       offset: [0, -12],
     });
@@ -639,211 +750,240 @@ function Home() {
   }
 
   return (
-    <main className="flex h-dvh w-full min-w-0 flex-col overflow-hidden bg-[#F3F3F3]">
-      <header className="relative z-[1300] shrink-0 bg-white px-3 pt-3 pb-2 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-3 rounded-2xl border border-[#E5E5E5] bg-white p-3 shadow-sm sm:p-4">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#191919] sm:size-11">
-            <MapPin size={22} strokeWidth={2} className="text-white" />
+    <>
+      <PageMetadata
+        title={t("Peta Penutupan Jalan Sanur, Bali")}
+        description={t(
+          "Informasi penutupan, pembukaan, dan kondisi jalan terkini di kawasan Sanur, Bali.",
+        )}
+        robots="index,follow"
+      />
+      <main className="flex h-dvh w-full min-w-0 flex-col overflow-hidden bg-[#F3F3F3]">
+        <header className="relative z-[1300] shrink-0 bg-white px-3 pt-3 pb-2 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-3 rounded-2xl border border-[#E5E5E5] bg-white p-3 shadow-sm sm:p-4">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#191919] sm:size-11">
+              <MapPin size={22} strokeWidth={2} className="text-white" />
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <h1 className="truncate text-xs font-semibold leading-5 text-[#191919] sm:text-sm lg:text-base">
+                {t("Peta Penutupan Jalan Sanur")}
+              </h1>
+
+              <p className="truncate text-[10px] leading-4 text-[#858585] sm:text-xs">
+                {t("Informasi jalan ditutup di kawasan Sanur")}
+              </p>
+            </div>
+
+            {/* Info Web */}
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={t("Informasi aplikasi")}
+              className="size-9 shrink-0 rounded-full text-[#191919] hover:bg-[#F3F3F3]"
+              onClick={() => setIsInfoPopupOpen(true)}
+            >
+              <Info size={19} />
+            </Button>
+            {location.pathname === "/" && <LanguageSwitcher />}
           </div>
+        </header>
 
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-xs font-semibold leading-5 text-[#191919] sm:text-sm lg:text-base">
-              Peta Penutupan Jalan Sanur
-            </h1>
-
-            <p className="truncate text-[10px] leading-4 text-[#858585] sm:text-xs">
-              Informasi jalan ditutup di kawasan Sanur
-            </p>
-          </div>
-
-          {/* Info Web */}
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label="Informasi aplikasi"
-            className="size-9 shrink-0 rounded-full text-[#191919] hover:bg-[#F3F3F3]"
-            onClick={() => setIsInfoPopupOpen(true)}
+        <div className="relative z-[1200] shrink-0 bg-white px-3 pb-3 sm:px-6 lg:px-8">
+          <form
+            onSubmit={handleSearch}
+            role="search"
+            className="relative w-full"
           >
-            <Info size={19} />
-          </Button>
+            <Button
+              type="submit"
+              variant="ghost"
+              size="icon"
+              disabled={isSearching}
+              aria-label={t("Cari jalan")}
+              className="absolute top-1/2 left-1 z-10 size-10 -translate-y-1/2 text-[#999999]"
+            >
+              <Search size={18} />
+            </Button>
+
+            <Input
+              type="search"
+              value={query}
+              onChange={(event) => changeSearchText(event.target.value)}
+              placeholder={t("Cari jalan di Sanur...")}
+              aria-label={t("Cari jalan di Sanur")}
+              className="h-10 w-full rounded-xl border-[#E5E5E5] bg-white pr-3 pl-11 text-xs text-[#191919] shadow-sm placeholder:text-[#A0A0A0]"
+            />
+
+            {(isSearching || searchMessage || searchResults.length > 0) && (
+              <div className="absolute top-12 right-0 left-0 z-10 max-h-56 overflow-y-auto rounded-xl border border-[#E5E5E5] bg-white p-2 text-xs shadow-lg">
+                {isSearching && (
+                  <p className="px-2 py-1">
+                    {t("Sedang mencari jalan di Sanur...")}
+                  </p>
+                )}
+
+                {searchMessage && (
+                  <p role="status" className="px-2 py-1">
+                    {t(searchMessage)}
+                  </p>
+                )}
+
+                {searchResults.map((result) => (
+                  <Button
+                    key={result.place_id}
+                    type="button"
+                    variant="ghost"
+                    onClick={() => showSearchResult(result, true)}
+                    className="h-auto w-full justify-start gap-2 whitespace-normal rounded-lg px-2 py-2 text-left text-xs text-[#191919]"
+                  >
+                    <MapPin size={15} className="shrink-0" />
+
+                    <span className="min-w-0 break-words">
+                      {result.display_name}
+                    </span>
+                  </Button>
+                ))}
+              </div>
+            )}
+          </form>
         </div>
-      </header>
 
-      <div className="relative z-[1200] shrink-0 bg-white px-3 pb-3 sm:px-6 lg:px-8">
-        <form onSubmit={handleSearch} role="search" className="relative w-full">
-          <Button
-            type="submit"
-            variant="ghost"
-            size="icon"
-            disabled={isSearching}
-            aria-label="Cari jalan"
-            className="absolute top-1/2 left-1 z-10 size-8 -translate-y-1/2 text-[#999999]"
+        <section className="relative min-h-0 min-w-0 flex-1">
+          {(isLoadingReports || reportsError || roadSegments.length === 0) && (
+            <div
+              role="status"
+              className="pointer-events-none absolute left-1/2 top-20 z-[1090] w-max max-w-[calc(100%-24px)] -translate-x-1/2 rounded-lg bg-white/95 px-4 py-2 text-center text-xs text-[#191919] shadow-md"
+            >
+              {isLoadingReports
+                ? t("Memuat data penutupan jalan...")
+                : reportsError
+                  ? t(reportsError)
+                  : t("Belum ada laporan penutupan jalan.")}
+            </div>
+          )}
+
+          <nav
+            aria-label={t("Filter kategori laporan")}
+            className="pointer-events-auto absolute left-1/2 top-3 z-[1100] w-max max-w-[calc(100%-24px)] -translate-x-1/2 overflow-x-auto rounded-xl border border-[#D5D5D5] bg-white/95 p-2 shadow-md [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:max-w-[calc(100%-48px)]"
           >
-            <Search size={18} />
-          </Button>
-
-          <Input
-            type="search"
-            value={query}
-            onChange={(event) => changeSearchText(event.target.value)}
-            placeholder="Cari jalan di Sanur..."
-            aria-label="Cari jalan di Sanur"
-            className="h-10 w-full rounded-xl border-[#E5E5E5] bg-white pr-3 pl-11 text-xs text-[#191919] shadow-sm placeholder:text-[#A0A0A0]"
-          />
-
-          {(isSearching || searchMessage || searchResults.length > 0) && (
-            <div className="absolute top-12 right-0 left-0 z-10 max-h-56 overflow-y-auto rounded-xl border border-[#E5E5E5] bg-white p-2 text-xs shadow-lg">
-              {isSearching && (
-                <p className="px-2 py-1">Sedang mencari jalan di Sanur...</p>
-              )}
-
-              {searchMessage && (
-                <p role="status" className="px-2 py-1">
-                  {searchMessage}
-                </p>
-              )}
-
-              {searchResults.map((result) => (
+            <div className="flex w-max items-center gap-2">
+              {categories.map(({ name, icon: Icon }) => (
                 <Button
-                  key={result.place_id}
+                  key={name}
                   type="button"
-                  variant="ghost"
-                  onClick={() => showSearchResult(result, true)}
-                  className="h-auto w-full justify-start gap-2 whitespace-normal rounded-lg px-2 py-2 text-left text-xs text-[#191919]"
+                  variant="outline"
+                  size="sm"
+                  aria-pressed={activeCategory === name}
+                  onClick={() =>
+                    chooseCategory(
+                      activeCategory === name && name !== "Semua"
+                        ? "Semua"
+                        : name,
+                    )
+                  }
+                  className={`h-11 shrink-0 gap-2 rounded-lg border px-3 text-xs shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB] ${
+                    activeCategory === name
+                      ? "border-[#191919] bg-[#191919] text-white hover:bg-[#333333] hover:text-white"
+                      : "border-[#D5D5D5] bg-white text-[#191919] hover:bg-[#F3F3F3] hover:text-[#191919]"
+                  }`}
                 >
-                  <MapPin size={15} className="shrink-0" />
+                  <Icon size={16} strokeWidth={2} className="shrink-0" />
 
-                  <span className="min-w-0 break-words">
-                    {result.display_name}
-                  </span>
+                  <span>{t(name)}</span>
                 </Button>
               ))}
             </div>
-          )}
-        </form>
-      </div>
+          </nav>
 
-      <section className="relative min-h-0 min-w-0 flex-1">
-        <div
-          ref={mapContainerRef}
-          className="home-map h-full w-full"
-          role="region"
-          aria-label="Peta interaktif wilayah Sanur"
-        />
-
-        {(isLoadingReports || reportsError || roadSegments.length === 0) && (
-          <div
-            role="status"
-            className="pointer-events-none absolute left-1/2 top-20 z-[1090] w-max max-w-[calc(100%-24px)] -translate-x-1/2 rounded-lg bg-white/95 px-4 py-2 text-center text-xs text-[#191919] shadow-md"
-          >
-            {isLoadingReports
-              ? "Memuat data penutupan jalan..."
-              : reportsError
-                ? reportsError
-                : "Belum ada laporan penutupan jalan."}
-          </div>
-        )}
-
-        <nav
-          aria-label="Filter kategori laporan"
-          className="pointer-events-auto absolute left-1/2 top-3 z-[1100] w-max max-w-[calc(100%-24px)] -translate-x-1/2 overflow-x-auto rounded-xl border border-[#D5D5D5] bg-white/95 p-2 shadow-md [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:max-w-[calc(100%-48px)]"
-        >
-          <div className="flex w-max items-center gap-2">
-            {categories.map(({ name, icon: Icon }) => (
-              <Button
-                key={name}
-                type="button"
-                variant="outline"
-                size="sm"
-                aria-pressed={activeCategory === name}
-                onClick={() =>
-                  chooseCategory(
-                    activeCategory === name && name !== "Semua"
-                      ? "Semua"
-                      : name,
-                  )
-                }
-                className={`h-9 shrink-0 gap-2 rounded-lg border px-3 text-xs shadow-sm ${
-                  activeCategory === name
-                    ? "border-[#191919] bg-[#191919] text-white hover:bg-[#333333] hover:text-white"
-                    : "border-[#D5D5D5] bg-white text-[#191919] hover:bg-[#F3F3F3] hover:text-[#191919]"
-                }`}
+          <div className="pointer-events-none absolute right-3 bottom-[180px] z-[1100] flex flex-col items-end gap-2 sm:right-4 sm:bottom-[200px]">
+            {(isLocating || locationMessage) && (
+              <div
+                role="status"
+                className="pointer-events-auto max-w-60 rounded-lg bg-white px-3 py-2 text-xs text-[#191919] shadow-md"
               >
-                <Icon size={16} strokeWidth={2} className="shrink-0" />
-
-                <span>{name}</span>
-              </Button>
-            ))}
-          </div>
-        </nav>
-
-        <div className="pointer-events-none absolute right-3 bottom-[180px] z-[1100] flex flex-col items-end gap-2 sm:right-4 sm:bottom-[200px]">
-          {(isLocating || locationMessage) && (
-            <div
-              role="status"
-              className="pointer-events-auto max-w-60 rounded-lg bg-white px-3 py-2 text-xs text-[#191919] shadow-md"
-            >
-              {isLocating ? "Sedang mencari lokasi..." : locationMessage}
-            </div>
-          )}
-
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            onClick={goToMyLocation}
-            disabled={isLocating}
-            aria-label="Lokasi Saya (khusus Sanur)"
-            title="Lokasi Saya"
-            className="pointer-events-auto size-10 rounded-xl border border-[#E5E5E5] bg-white text-[#191919] shadow-md sm:size-11"
-          >
-            <Crosshair
-              size={21}
-              className={isLocating ? "animate-pulse" : ""}
-            />
-          </Button>
-        </div>
-
-        <div className="pointer-events-none absolute inset-x-0 bottom-4 z-[1100] px-3 sm:px-6 lg:px-8">
-          <div className="flex items-end justify-between gap-2">
-            <div className="pointer-events-auto flex shrink-0 flex-col gap-1.5 rounded-xl border border-[#E5E5E5] bg-white px-2 py-2 shadow-md sm:gap-2 sm:px-3">
-              {legends.map(({ label, icon: Icon }) => (
-                <div key={label} className="flex items-center gap-1.5 sm:gap-2">
-                  <Icon size={16} className="shrink-0 text-[#191919]" />
-
-                  <span className="whitespace-nowrap text-[9px] text-[#191919] sm:text-xs">
-                    {label}
-                  </span>
-                </div>
-              ))}
-            </div>
+                {isLocating
+                  ? t("Sedang mencari lokasi...")
+                  : t(
+                      locationMessage.replace(
+                        /Akurasi GPS sekitar (\d+) meter\./,
+                        "Akurasi GPS sekitar {meters} meter.",
+                      ),
+                    ).replace(
+                      "{meters}",
+                      locationMessage.match(/\d+/)?.[0] ?? "",
+                    )}
+              </div>
+            )}
 
             <Button
               type="button"
-              onClick={() => navigate("/report")}
-              aria-label="Laporkan Penutupan"
-              className="pointer-events-auto h-10 shrink-0 gap-1.5 rounded-full bg-[#191919] px-2.5 text-[10px] text-white shadow-md disabled:bg-[#191919] disabled:text-white disabled:opacity-100 sm:gap-2 sm:px-4 sm:text-xs"
+              variant="outline"
+              size="icon"
+              onClick={goToMyLocation}
+              disabled={isLocating}
+              aria-label={t("Lokasi Saya (khusus Sanur)")}
+              title={t("Lokasi Saya")}
+              className="pointer-events-auto size-10 rounded-xl border border-[#E5E5E5] bg-white text-[#191919] shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB] sm:size-11"
             >
-              <PenLine size={16} className="shrink-0" />
-
-              <span className="hidden min-[360px]:inline">
-                Laporkan Penutupan
-              </span>
-
-              <span className="min-[360px]:hidden">Laporkan</span>
+              <Crosshair
+                size={21}
+                className={isLocating ? "animate-pulse" : ""}
+              />
             </Button>
           </div>
-        </div>
-      </section>
 
-      <InfoPopup
-        open={isInfoPopupOpen}
-        onClose={() => setIsInfoPopupOpen(false)}
-      />
+          <div className="pointer-events-none absolute inset-x-0 bottom-4 z-[1100] px-3 sm:px-6 lg:px-8">
+            <div className="flex items-end justify-between gap-2">
+              <div className="pointer-events-auto flex shrink-0 flex-col gap-1.5 rounded-xl border border-[#E5E5E5] bg-white px-2 py-2 shadow-md sm:gap-2 sm:px-3">
+                {legends.map(({ label, icon: Icon }) => (
+                  <div
+                    key={t(label)}
+                    className="flex items-center gap-1.5 sm:gap-2"
+                  >
+                    <Icon size={16} className="shrink-0 text-[#191919]" />
 
-      <Outlet />
-    </main>
+                    <span className="whitespace-nowrap text-[9px] text-[#191919] sm:text-xs">
+                      {t(label)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <Button
+                type="button"
+                onClick={() => navigate("/report")}
+                aria-label={t("Laporkan Penutupan")}
+                className="pointer-events-auto h-10 shrink-0 gap-1.5 rounded-full bg-[#191919] px-2.5 text-[10px] text-white shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB] disabled:bg-[#191919] disabled:text-white disabled:opacity-100 sm:gap-2 sm:px-4 sm:text-xs"
+              >
+                <PenLine size={16} className="shrink-0" />
+
+                <span className="hidden min-[360px]:inline">
+                  {t("Laporkan Penutupan")}
+                </span>
+
+                <span className="min-[360px]:hidden">{t("Laporkan")}</span>
+              </Button>
+            </div>
+          </div>
+
+          <div
+            ref={mapContainerRef}
+            className="home-map h-full w-full"
+            role="region"
+            aria-label={t("Peta interaktif wilayah Sanur")}
+          />
+        </section>
+
+        <InfoPopup
+          open={isInfoPopupOpen}
+          onClose={() => setIsInfoPopupOpen(false)}
+        />
+
+        <Outlet />
+      </main>
+    </>
   );
 }
 
