@@ -54,14 +54,14 @@ describe("I18nProvider", () => {
     expect(document.documentElement.lang).toBe("id");
   });
 
-  it("follows the saved English preference without loading translation resources", async () => {
+  it("follows the saved English preference and has both dictionaries loaded", async () => {
     localStorage.setItem("site-language", "en");
     renderProviders();
 
     await waitFor(() => {
       expect(screen.getByLabelText("i18next language")).toHaveTextContent("en");
     });
-    expect(i18n.getResourceBundle("id", "translation")).toBeUndefined();
-    expect(i18n.getResourceBundle("en", "translation")).toBeUndefined();
+    expect(i18n.t("common.back")).toBe("Back");
+    expect(i18n.getFixedT("id")("common.back")).toBe("Kembali");
   });
 });

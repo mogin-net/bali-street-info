@@ -507,7 +507,7 @@ function Home() {
           `<div>
             <strong>${escapeHtml(report.streetName ?? t("Jalan tanpa nama"))}</strong>
             <br/>
-            <span>${escapeHtml(t(isClosed ? "{street} sedang ditutup" : "{street} sudah dibuka kembali").replace("{street}", report.streetName ?? t("Jalan tanpa nama")))}</span>
+            <span>${escapeHtml(t(isClosed ? "{{street}} sedang ditutup" : "{{street}} sudah dibuka kembali", { street: report.streetName ?? t("Jalan tanpa nama") }))}</span>
           </div>`,
           {
             direction: "top",
@@ -749,6 +749,9 @@ function Home() {
     setSearchMessage("");
   }
 
+  // The message is stored as a finished Indonesian sentence; take the number out to translate it.
+  const accuracyMeters = locationMessage.match(/Akurasi GPS sekitar (\d+) meter\./)?.[1];
+
   return (
     <>
       <PageMetadata
@@ -905,15 +908,9 @@ function Home() {
               >
                 {isLocating
                   ? t("Sedang mencari lokasi...")
-                  : t(
-                      locationMessage.replace(
-                        /Akurasi GPS sekitar (\d+) meter\./,
-                        "Akurasi GPS sekitar {meters} meter.",
-                      ),
-                    ).replace(
-                      "{meters}",
-                      locationMessage.match(/\d+/)?.[0] ?? "",
-                    )}
+                  : accuracyMeters
+                    ? t("Akurasi GPS sekitar {{meters}} meter.", { meters: accuracyMeters })
+                    : t(locationMessage)}
               </div>
             )}
 

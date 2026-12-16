@@ -7,7 +7,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const { language } = useLanguage();
 
   useEffect(() => {
-    //Sementara, sinkronkan bahasa i18next dengan sistem Translation lama.
+    // Keeps useTranslation() on the same language as useLanguage().
     void i18n.changeLanguage(language);
   }, [language]);
 

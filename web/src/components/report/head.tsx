@@ -20,7 +20,7 @@ const Head = ({ onBack }: HeadProps) => {
         <ArrowLeft className="report-header__back-icon" />
       </Button>
 
-      <h1 className="report-header__title">Lapor Penutupan Jalan</h1>
+      <h1 className="report-header__title">{t("Lapor Penutupan Jalan")}</h1>
     </header>
   );
 };
