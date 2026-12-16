@@ -2,8 +2,9 @@ import { act, render, renderHook, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 import { LanguageProvider, useLanguage } from "@/i18n";
-import enMessages from "./locales/en.json";
-import idMessages from "./locales/id.json";
+import i18n from "./i18next";
+import enMessages from "./locales/en/translation.json";
+import idMessages from "./locales/id/translation.json";
 
 const wrapper = ({ children }: { children: ReactNode }) => (
   <LanguageProvider>{children}</LanguageProvider>
@@ -29,6 +30,18 @@ describe("locale files", () => {
         }
       }
     }
+  });
+
+  // The adapter finds a message by its Indonesian text, so a text used twice needs one English version.
+  it("translate repeated Indonesian text the same way everywhere", () => {
+    const english = new Map<string, Set<string>>();
+    for (const [section, entries] of Object.entries(idMessages as Record<string, Record<string, string>>)) {
+      for (const [key, text] of Object.entries(entries)) {
+        const target = (enMessages as Record<string, Record<string, string>>)[section][key];
+        english.set(text, (english.get(text) ?? new Set()).add(target));
+      }
+    }
+    expect([...english].filter(([, versions]) => versions.size > 1)).toEqual([]);
   });
 });
 
@@ -57,14 +70,13 @@ describe("LanguageProvider", () => {
     expect(result.current.language).toBe("id");
   });
 
-  it("translates Indonesian text and keys into English after switching", () => {
+  it("translates Indonesian text into English after switching", () => {
     const { result } = renderHook(() => useLanguage(), { wrapper });
 
     act(() => result.current.setLanguage("en"));
 
     expect(result.current.t("Kembali")).toBe("Back");
     expect(result.current.t(idMessages.home.title)).toBe(enMessages.home.title);
-    expect(result.current.t("headerTitle")).toBe(enMessages.home.headerTitle);
   });
 
   it("returns unknown text unchanged", () => {
@@ -72,6 +84,26 @@ describe("LanguageProvider", () => {
     const { result } = renderHook(() => useLanguage(), { wrapper });
 
     expect(result.current.t("Teks yang tidak ada")).toBe("Teks yang tidak ada");
+  });
+
+  it("fills placeholders in both languages", () => {
+    const { result } = renderHook(() => useLanguage(), { wrapper });
+    const translate = () => result.current.t("{{street}} sedang ditutup", { street: "Jalan Danau Tamblingan" });
+
+    expect(translate()).toBe("Jalan Danau Tamblingan sedang ditutup");
+
+    act(() => result.current.setLanguage("en"));
+
+    expect(translate()).toBe("Jalan Danau Tamblingan is closed");
+  });
+
+  it("translates through i18next", () => {
+    localStorage.setItem("site-language", "en");
+    i18n.addResource("en", "text", "Hanya di i18next", "Only in i18next");
+
+    const { result } = renderHook(() => useLanguage(), { wrapper });
+
+    expect(result.current.t("Hanya di i18next")).toBe("Only in i18next");
   });
 
   it("saves the chosen language and sets <html lang>", () => {

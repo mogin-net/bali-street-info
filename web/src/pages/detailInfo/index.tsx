@@ -175,7 +175,7 @@ function DetailInfo() {
             onClose={onClose}
             overlayClassName="about-info-popup--detail"
             hideTitle
-            dialogLabel="Detail Info"
+            dialogLabel={t("Detail laporan")}
             detailCloseButton
           >
             <p role="status" aria-live="polite">
@@ -214,7 +214,7 @@ function DetailInfo() {
             onClose={onClose}
             overlayClassName="about-info-popup--detail"
             hideTitle
-            dialogLabel="Detail Info"
+            dialogLabel={t("Detail laporan")}
             detailCloseButton
           >
             <p role="alert">{t(loadError)}</p>
@@ -265,7 +265,11 @@ function DetailInfo() {
         : "Dapat dilewati",
     description:
       report.description ||
-      "Jalan ini ditutup karena ada " + report.category + ".",
+      t("Jalan ini ditutup karena ada {{category}}.", {
+        category: t(
+          report.category.charAt(0).toUpperCase() + report.category.slice(1),
+        ).toLowerCase(),
+      }),
   };
 
   const submitConfirmation = async (isStillClosed: boolean) => {
@@ -331,12 +335,12 @@ function DetailInfo() {
     {
       label: "Akses Motor",
       icon: Motorbike,
-      value: roadData.motorcycleAccess,
+      value: t(roadData.motorcycleAccess),
     },
     {
       label: "Akses Mobil",
       icon: CarFront,
-      value: roadData.carAccess,
+      value: t(roadData.carAccess),
     },
   ];
   const descriptionItem = {
@@ -412,7 +416,7 @@ function DetailInfo() {
       <div className="info-item">
         <span className="info-label">
           <MessageSquare size={16} />
-          {descriptionItem.label}
+          {t(descriptionItem.label)}
         </span>
         <p>{descriptionItem.value}</p>
       </div>
@@ -483,8 +487,8 @@ function DetailInfo() {
                 ref={closeButtonRef}
                 type="button"
                 className="detail-info-close"
-                aria-label="Close Detail Info"
-                title="Close"
+                aria-label={t("Tutup detail laporan")}
+                title={t("Tutup")}
                 onClick={onClose}
               >
                 <X aria-hidden="true" />
@@ -515,7 +519,7 @@ function DetailInfo() {
           onClose={onClose}
           overlayClassName="about-info-popup--detail"
           hideTitle
-          dialogLabel="Detail Info"
+          dialogLabel={t("Detail laporan")}
           detailCloseButton
         >
           {detailContent}
