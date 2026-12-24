@@ -133,39 +133,41 @@ const ReportList = ({
 
     // Validasi kategori wajib
     if (!form.reportValidity()) {
-      setValidationError("Silakan pilih kategori laporan.");
+      setValidationError(t("Silakan pilih kategori laporan."));
       return;
     }
 
     // Validasi lokasi
     if (!startPoint || !endPoint) {
-      setValidationError("Silakan pilih lokasi titik awal dan titik akhir.");
+      setValidationError(t("Silakan pilih lokasi titik awal dan titik akhir."));
       return;
     }
 
     if (isResolvingStart || isResolvingEnd) {
       setValidationError(
-        "Tunggu sampai nama jalan kedua titik selesai diperiksa.",
+        t("Tunggu sampai nama jalan kedua titik selesai diperiksa."),
       );
       return;
     }
 
     if (startStreetLookupFailed || endStreetLookupFailed) {
       setValidationError(
-        "Nama jalan gagal diperiksa. Silakan buka kembali peta dan pilih ulang titik yang bermasalah.",
+        t("Nama jalan gagal diperiksa. Silakan buka kembali peta dan pilih ulang titik yang bermasalah."),
       );
       return;
     }
 
     if (isResolvingRoute) {
-      setValidationError("Tunggu sampai jalur jalan selesai diperiksa.");
+      setValidationError(t("Tunggu sampai jalur jalan selesai diperiksa."));
       return;
     }
 
     if (!routePreview || routePreviewError) {
       setValidationError(
-        routePreviewError ??
-          "Jalur jalan belum berhasil diperiksa. Silakan pilih ulang titik.",
+        t(
+          routePreviewError ??
+            "Jalur jalan belum berhasil diperiksa. Silakan pilih ulang titik.",
+        ),
       );
       return;
     }
@@ -177,7 +179,10 @@ const ReportList = ({
 
     if (missingStreetPoints.length > 0) {
       setValidationError(
-        `Nama jalan ${missingStreetPoints.join(" dan ")} tidak ditemukan. Silakan pilih ulang titik tersebut di peta sebelum mengirim laporan.`,
+        t(
+          "Nama jalan {{points}} tidak ditemukan. Silakan pilih ulang titik tersebut di peta sebelum mengirim laporan.",
+          { points: missingStreetPoints.map((point) => t(point)).join(t(" dan ")) },
+        ),
       );
       return;
     }
@@ -188,7 +193,7 @@ const ReportList = ({
 
     // Validasi akses kendaraan
     if (vehicles.length === 0) {
-      setValidationError("Silakan pilih minimal satu akses kendaraan.");
+      setValidationError(t("Silakan pilih minimal satu akses kendaraan."));
       return;
     }
 
@@ -266,15 +271,19 @@ const ReportList = ({
             )}
             {routePreview && (
               <p className="report-form__status-note" role="status">
-                Titik menempel ke jalan: awal{" "}
-                {routePreview.start_snap_distance_m.toFixed(1)} m, akhir{" "}
-                {routePreview.end_snap_distance_m.toFixed(1)} m. Panjang jalur
-                sekitar {Math.round(routePreview.route_length_m)} m.
+                {t(
+                  "Titik menempel ke jalan: awal {{start}} m, akhir {{end}} m. Panjang jalur sekitar {{length}} m.",
+                  {
+                    start: routePreview.start_snap_distance_m.toFixed(1),
+                    end: routePreview.end_snap_distance_m.toFixed(1),
+                    length: Math.round(routePreview.route_length_m),
+                  },
+                )}
               </p>
             )}
             {routePreviewError && (
               <p className="report-form__error-note" role="alert">
-                {routePreviewError}
+                {t(routePreviewError)}
               </p>
             )}
           </div>
@@ -282,7 +291,7 @@ const ReportList = ({
           {/* LOKASI JALAN */}
           <div className="report-form__section">
             <label className="report-form__section-label">
-              Lokasi Jalan <span className="report-form__required-mark">*</span>
+              {t("Lokasi Jalan")} <span className="report-form__required-mark">*</span>
             </label>
 
             {!(startPoint && endPoint) && (
@@ -294,7 +303,7 @@ const ReportList = ({
                 <MapPin className="report-form__location-icon" />
 
                 <span className="report-form__location-picker-copy">
-                  Klik untuk pilih lokasi penutupan
+                  {t("Klik untuk pilih lokasi penutupan")}
                 </span>
 
                 <span className="report-form__location-picker-indicator">
@@ -518,7 +527,7 @@ const ReportList = ({
           )}
           <Button type="submit" className="report-form__submit-button">
             <Send className="report-form__submit-icon" />
-            Kirim Laporan
+            {t("Kirim Laporan")}
           </Button>
         </div>
       </form>
@@ -537,16 +546,15 @@ const ReportList = ({
         >
           <DialogHeader>
             <DialogTitle className="report-form__dialog-title">
-              Apakah anda sudah yakin?
+              {t("Apakah anda sudah yakin?")}
             </DialogTitle>
 
             <DialogDescription className="report-form__dialog-description">
-              Pastikan seluruh informasi laporan yang Anda masukkan sudah benar
-              sebelum mengirim laporan.
+              {t("Pastikan seluruh informasi laporan yang Anda masukkan sudah benar sebelum mengirim laporan.")}
             </DialogDescription>
             {submitError && (
               <p className="report-form__error-note" role="alert">
-                {submitError}
+                {t(submitError)}
               </p>
             )}
           </DialogHeader>
@@ -578,11 +586,11 @@ const ReportList = ({
         >
           <DialogHeader>
             <DialogTitle className="report-form__success-title">
-              Laporan diterima
+              {t("Laporan diterima")}
             </DialogTitle>
 
             <DialogDescription className="report-form__success-description">
-              Terima kasih telah mengisi informasi penutupan jalan.
+              {t("Terima kasih telah mengisi informasi penutupan jalan.")}
             </DialogDescription>
           </DialogHeader>
           <button

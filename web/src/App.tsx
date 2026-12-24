@@ -2,16 +2,20 @@ import { Route, Routes } from "react-router-dom";
 import ReportPage from "./pages/report";
 import Home from "./pages/home";
 import DetailInfo from "./pages/detailInfo";
-import { LanguageProvider } from "./i18n";
+import { I18nProvider, LanguageProvider } from "./i18n";
 
 function App() {
   return (
-    <LanguageProvider><Routes>
-      <Route path="/" element={<Home />}>
-        <Route path="detail/:reportId" element={<DetailInfo />} />
-      </Route>
-      <Route path="/report" element={<ReportPage />} />
-    </Routes></LanguageProvider>
+    <LanguageProvider>
+      <I18nProvider>
+        <Routes>
+          <Route path="/" element={<Home />}>
+            <Route path="detail/:reportId" element={<DetailInfo />} />
+          </Route>
+          <Route path="/report" element={<ReportPage />} />
+        </Routes>
+      </I18nProvider>
+    </LanguageProvider>
   );
 }
 

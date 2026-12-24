@@ -39,7 +39,7 @@
     "locationError": "Lokasi tidak ditemukan. Periksa izin lokasi di browser.",
     "locationFailed": "Lokasi tidak dapat diambil. Pastikan izin lokasi aktif dan coba lagi.",
     "locationUnsupported": "Browser tidak mendukung fitur lokasi.",
-    "accuracy": "Akurasi GPS sekitar {meters} meter.",
+    "accuracy": "Akurasi GPS sekitar {{meters}} meter.",
     "unnamed": "Jalan tanpa nama",
     "startClosure": "Titik awal penutupan",
     "endClosure": "Titik akhir penutupan",
@@ -48,8 +48,8 @@
     "filterLabel": "Filter kategori laporan",
     "reportButton": "Laporkan Penutupan",
     "reportShort": "Laporkan",
-    "markerClosed": "{street} sedang ditutup",
-    "markerOpen": "{street} sudah dibuka kembali",
+    "markerClosed": "{{street}} sedang ditutup",
+    "markerOpen": "{{street}} sudah dibuka kembali",
     "markerOpenDetail": "Buka detail laporan jalan",
     "zoomIn": "Perbesar",
     "zoomOut": "Perkecil"
@@ -109,8 +109,8 @@
     "ui45": "Simpan Lokasi",
     "ui46": "Browser tidak mendukung lokasi perangkat.",
     "ui47": "Lokasi tidak dapat diakses. Silakan pilih titik secara manual.",
-    "ui48": "Titik menempel ke jalan: awal {start} m, akhir {end} m. Panjang jalur sekitar {length} m.",
-    "ui49": "Nama jalan {points} tidak ditemukan. Silakan pilih ulang titik tersebut di peta sebelum mengirim laporan.",
+    "ui48": "Titik menempel ke jalan: awal {{start}} m, akhir {{end}} m. Panjang jalur sekitar {{length}} m.",
+    "ui49": "Nama jalan {{points}} tidak ditemukan. Silakan pilih ulang titik tersebut di peta sebelum mengirim laporan.",
     "ui50": "titik awal",
     "ui51": "titik akhir",
     "ui52": " dan ",
@@ -124,7 +124,10 @@
     "ui60": "Laporan tidak ditemukan.",
     "ui61": "Laporan ini sudah kedaluwarsa dan tidak menerima konfirmasi baru.",
     "ui62": "Anda sudah mengirim konfirmasi untuk laporan ini.",
-    "ui63": "Permintaan belum dapat diproses. Periksa koneksi lalu coba lagi."
+    "ui63": "Permintaan belum dapat diproses. Periksa koneksi lalu coba lagi.",
+    "descriptionOptional": "Deskripsi Masalah (Opsional)",
+    "descriptionPlaceholder": "Tulis alasan penutupan jalan dengan singkat dan jelas...",
+    "panelLabel": "Panel lokasi {{position}}. Gunakan tombol panah atas atau bawah untuk mengubah ukuran."
   },
   "detail": {
     "loading": "Memuat detail laporan...",
@@ -151,7 +154,13 @@
     "ui16": "Laporan telah kedaluwarsa; konfirmasi tidak disimpan.",
     "ui17": "Laporan ini sudah kedaluwarsa dan tidak menerima konfirmasi.",
     "ui18": "Detail laporan kondisi jalan di kawasan Sanur, Bali.",
-    "status": "Status"
+    "status": "Status",
+    "hidePanel": "Sembunyikan panel",
+    "showPanel": "Tampilkan panel",
+    "description": "Deskripsi",
+    "closedReason": "Jalan ini ditutup karena ada {{category}}.",
+    "closeDetail": "Tutup detail laporan",
+    "dialogLabel": "Detail laporan"
   },
   "seo": {
     "reportTitle": "Buat Laporan Jalan | Peta Penutupan Jalan Sanur",
@@ -196,6 +205,7 @@
     "liability": "Aplikasi tersedia \"sebagaimana adanya\" tanpa jaminan apa pun. Sejauh hukum mengizinkan, pengembang dan pengelola tidak bertanggung jawab atas kerugian, kerusakan, keterlambatan, biaya, atau ketidaknyamanan akibat penggunaan aplikasi atau ketergantungan pada informasinya.",
     "agreement": "Dengan memakai aplikasi ini, Anda menyetujui ketentuan dan batasan di atas.",
     "popupTitle": "Informasi Web",
-    "closeLabel": "Tutup informasi aplikasi"
+    "closeLabel": "Tutup informasi aplikasi",
+    "panelLabel": "Panel informasi {{position}}. Gunakan tombol panah atas atau bawah untuk mengubah ukuran."
   }
 }
