@@ -21,6 +21,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Ensure migrations are append-only
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          if [[ -z "$BASE_SHA" || "$BASE_SHA" =~ ^0+$ ]]; then
+            echo "::error::Unable to determine the commit to compare migrations against."
+            exit 1
+          fi
+
+          invalid_changes="$(
+            git diff --name-status --no-renames "$BASE_SHA" "$HEAD_SHA" -- supabase/migrations \
+              | awk '$1 != "A"'
+          )"
+
+          if [[ -n "$invalid_changes" ]]; then
+            echo "::error::Existing migration files must not be modified, deleted, or renamed. Add a new migration instead."
+            printf '%s\n' "$invalid_changes"
+            exit 1
+          fi
+
+          echo "Migration directory changes are append-only."
 
       - uses: actions/setup-node@v7
         with:
