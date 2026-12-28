@@ -9,7 +9,8 @@
 -- 1. EXTENSIONS
 -- =====================================================
 
-CREATE EXTENSION IF NOT EXISTS postgis;
+CREATE SCHEMA IF NOT EXISTS extensions;
+CREATE EXTENSION IF NOT EXISTS postgis WITH SCHEMA extensions;
 
 
 -- =====================================================
