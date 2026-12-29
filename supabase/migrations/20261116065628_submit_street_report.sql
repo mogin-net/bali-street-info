@@ -17,9 +17,9 @@ SECURITY DEFINER
 SET search_path = pg_catalog, public, extensions
 AS $$
 DECLARE
-    start_point GEOMETRY(Point, 4326);
-    end_point GEOMETRY(Point, 4326);
-    middle_point GEOMETRY(Point, 4326);
+    start_point extensions.GEOMETRY(Point, 4326);
+    end_point extensions.GEOMETRY(Point, 4326);
+    middle_point extensions.GEOMETRY(Point, 4326);
     matched_street public.streets%ROWTYPE;
     start_fraction DOUBLE PRECISION;
     end_fraction DOUBLE PRECISION;
@@ -37,20 +37,20 @@ BEGIN
             MESSAGE = 'Koordinat lokasi tidak valid';
     END IF;
 
-    start_point := ST_SetSRID(ST_MakePoint(p_start_lng, p_start_lat), 4326);
-    end_point := ST_SetSRID(ST_MakePoint(p_end_lng, p_end_lat), 4326);
-    middle_point := ST_LineInterpolatePoint(
-        ST_MakeLine(start_point, end_point), 0.5
+    start_point := extensions.ST_SetSRID(extensions.ST_MakePoint(p_start_lng, p_start_lat), 4326);
+    end_point := extensions.ST_SetSRID(extensions.ST_MakePoint(p_end_lng, p_end_lat), 4326);
+    middle_point := extensions.ST_LineInterpolatePoint(
+        extensions.ST_MakeLine(start_point, end_point), 0.5
     );
 
     -- Bound the search to 50 m; the midpoint selects one candidate OSM Way.
     SELECT s.*
     INTO matched_street
     FROM public.streets AS s
-    WHERE ST_DWithin(
-        s.coordinates::GEOGRAPHY, middle_point::GEOGRAPHY, 50
+    WHERE extensions.ST_DWithin(
+        s.coordinates::extensions.GEOGRAPHY, middle_point::extensions.GEOGRAPHY, 50
     )
-    ORDER BY s.coordinates::GEOGRAPHY <-> middle_point::GEOGRAPHY
+    ORDER BY s.coordinates::extensions.GEOGRAPHY <-> middle_point::extensions.GEOGRAPHY
     LIMIT 1;
 
     IF matched_street.uuid IS NULL THEN
@@ -59,13 +59,13 @@ BEGIN
             MESSAGE = 'Tidak ada jalan di sekitar titik yang dipilih';
     END IF;
 
-    start_fraction := ST_LineLocatePoint(
+    start_fraction := extensions.ST_LineLocatePoint(
         matched_street.coordinates,
-        ST_ClosestPoint(matched_street.coordinates, start_point)
+        extensions.ST_ClosestPoint(matched_street.coordinates, start_point)
     );
-    end_fraction := ST_LineLocatePoint(
+    end_fraction := extensions.ST_LineLocatePoint(
         matched_street.coordinates,
-        ST_ClosestPoint(matched_street.coordinates, end_point)
+        extensions.ST_ClosestPoint(matched_street.coordinates, end_point)
     );
 
     IF start_fraction > end_fraction THEN

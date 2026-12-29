@@ -32,7 +32,7 @@ BEGIN
     SELECT
         (item->>'osm_way_id')::BIGINT,
         NULLIF(item->>'name', ''),
-        ST_SetSRID(ST_GeomFromGeoJSON((item->'geometry')::TEXT), 4326)
+        extensions.ST_SetSRID(extensions.ST_GeomFromGeoJSON((item->'geometry')::TEXT), 4326)
     FROM jsonb_array_elements(p_streets) AS item
     ON CONFLICT (osm_way_id)
     DO UPDATE SET
@@ -80,7 +80,7 @@ BEGIN
     VALUES (
         p_osm_way_id,
         NULLIF(p_name, ''),
-        ST_SetSRID(ST_GeomFromGeoJSON(p_coordinates::TEXT), 4326)
+        extensions.ST_SetSRID(extensions.ST_GeomFromGeoJSON(p_coordinates::TEXT), 4326)
     )
     ON CONFLICT (osm_way_id)
     DO UPDATE SET

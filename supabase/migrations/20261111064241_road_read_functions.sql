@@ -22,13 +22,13 @@ AS $$
         rs.uuid,
         r.status,
         r.category,
-        ST_AsGeoJSON(g.road_segment)::JSONB,
-        ST_AsGeoJSON(ST_LineInterpolatePoint(g.road_segment, 0.5))::JSONB
+        extensions.ST_AsGeoJSON(g.road_segment)::JSONB,
+        extensions.ST_AsGeoJSON(extensions.ST_LineInterpolatePoint(g.road_segment, 0.5))::JSONB
     FROM public.report_street_segments AS rs
     JOIN public.streets AS s ON s.uuid = rs.street_uuid
     JOIN public.reports AS r ON r.uuid = rs.report_uuid
     CROSS JOIN LATERAL (
-        SELECT ST_LineSubstring(
+        SELECT extensions.ST_LineSubstring(
             s.coordinates, rs.start_fraction, rs.end_fraction
         ) AS road_segment
     ) AS g
@@ -54,13 +54,13 @@ AS $$
     FROM public.streets AS s
     WHERE p_lat BETWEEN -90 AND 90
       AND p_lng BETWEEN -180 AND 180
-      AND ST_DWithin(
-          s.coordinates::GEOGRAPHY,
-          ST_SetSRID(ST_MakePoint(p_lng, p_lat), 4326)::GEOGRAPHY,
+      AND extensions.ST_DWithin(
+          s.coordinates::extensions.GEOGRAPHY,
+          extensions.ST_SetSRID(extensions.ST_MakePoint(p_lng, p_lat), 4326)::extensions.GEOGRAPHY,
           50
       )
-    ORDER BY s.coordinates::GEOGRAPHY
-        <-> ST_SetSRID(ST_MakePoint(p_lng, p_lat), 4326)::GEOGRAPHY
+    ORDER BY s.coordinates::extensions.GEOGRAPHY
+        <-> extensions.ST_SetSRID(extensions.ST_MakePoint(p_lng, p_lat), 4326)::extensions.GEOGRAPHY
     LIMIT 1;
 $$;
 

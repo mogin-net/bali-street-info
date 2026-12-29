@@ -54,20 +54,20 @@ AS $$
             street.osm_way_id,
             street.name,
             CASE
-                WHEN ST_IsEmpty(street.coordinates) THEN
-                    NULL::GEOMETRY
-                WHEN ST_NPoints(street.coordinates) < 2 THEN
-                    NULL::GEOMETRY
-                WHEN NOT ST_IsValid(street.coordinates) THEN
-                    NULL::GEOMETRY
-                WHEN ST_XMin(Box3D(street.coordinates)) < -180 THEN
-                    NULL::GEOMETRY
-                WHEN ST_XMax(Box3D(street.coordinates)) > 180 THEN
-                    NULL::GEOMETRY
-                WHEN ST_YMin(Box3D(street.coordinates)) < -90 THEN
-                    NULL::GEOMETRY
-                WHEN ST_YMax(Box3D(street.coordinates)) > 90 THEN
-                    NULL::GEOMETRY
+                WHEN extensions.ST_IsEmpty(street.coordinates) THEN
+                    NULL::extensions.GEOMETRY
+                WHEN extensions.ST_NPoints(street.coordinates) < 2 THEN
+                    NULL::extensions.GEOMETRY
+                WHEN NOT extensions.ST_IsValid(street.coordinates) THEN
+                    NULL::extensions.GEOMETRY
+                WHEN extensions.ST_XMin(Box3D(street.coordinates)) < -180 THEN
+                    NULL::extensions.GEOMETRY
+                WHEN extensions.ST_XMax(Box3D(street.coordinates)) > 180 THEN
+                    NULL::extensions.GEOMETRY
+                WHEN extensions.ST_YMin(Box3D(street.coordinates)) < -90 THEN
+                    NULL::extensions.GEOMETRY
+                WHEN extensions.ST_YMax(Box3D(street.coordinates)) > 90 THEN
+                    NULL::extensions.GEOMETRY
                 ELSE street.coordinates
             END AS safe_coordinates
         FROM public.streets AS street
@@ -78,7 +78,7 @@ AS $$
             safe.osm_way_id,
             safe.name,
             safe.safe_coordinates AS coordinates,
-            ST_Length(safe.safe_coordinates::GEOGRAPHY, TRUE) AS road_length_m
+            extensions.ST_Length(safe.safe_coordinates::extensions.GEOGRAPHY, TRUE) AS road_length_m
         FROM safe_street_geometries AS safe
         WHERE safe.safe_coordinates IS NOT NULL
     ),
@@ -113,12 +113,12 @@ AS $$
             SUM(piece.fraction_end - piece.fraction_start)
                 AS union_fraction,
             SUM(
-                ST_Length(
-                    ST_LineSubstring(
+                extensions.ST_Length(
+                    extensions.ST_LineSubstring(
                         street.coordinates,
                         piece.fraction_start::DOUBLE PRECISION,
                         piece.fraction_end::DOUBLE PRECISION
-                    )::GEOGRAPHY,
+                    )::extensions.GEOGRAPHY,
                     TRUE
                 )
             ) AS union_length_m,
