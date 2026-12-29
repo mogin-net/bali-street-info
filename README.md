@@ -21,7 +21,7 @@ Install these before you start:
 | --- | --- | --- |
 | [Node.js](https://nodejs.org/) | 20.19+ or 22.12+ | Required by Vite. npm comes with it. |
 | [Docker Desktop](https://www.docker.com/products/docker-desktop/) | any recent | Must be **running**: the local Supabase stack runs in Docker. |
-| [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started) | 2.x or newer | Runs the local database, API and Studio. |
+| [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started) | 3.8+ (project-local) | Installed by `npm install`; a separate global install is not required. |
 
 Check that everything is installed:
 
@@ -29,7 +29,6 @@ Check that everything is installed:
 node -v
 npm -v
 docker info
-supabase --version
 ```
 
 ---
@@ -51,6 +50,7 @@ The root `package.json` is an npm workspace, so one install covers the `web` pac
 
 ```bash
 npm install
+npm exec -- supabase --version
 ```
 
 ### 2.3 Start the local Supabase stack
@@ -58,7 +58,7 @@ npm install
 Make sure Docker Desktop is running, then:
 
 ```bash
-supabase start
+npm exec -- supabase start
 ```
 
 The first run downloads the Docker images, so it can take several minutes. It also applies every migration in `supabase/migrations/` and loads the seed data in `supabase/seed/` (the Bali street network from OpenStreetMap). You do not need to import any street data yourself.
@@ -66,7 +66,7 @@ The first run downloads the Docker images, so it can take several minutes. It al
 When it finishes, the CLI prints the local URLs and keys. You can show them again at any time with:
 
 ```bash
-supabase status
+npm exec -- supabase status
 ```
 
 The local services use these ports:
@@ -91,7 +91,7 @@ cp web/.env.example web/.env.local
 Copy-Item web/.env.example web/.env.local
 ```
 
-Then open `web/.env.local` and set the values from `supabase status`:
+Then open `web/.env.local` and set the values from `npm exec -- supabase status`:
 
 ```dotenv
 VITE_SUPABASE_URL=http://127.0.0.1:54321
@@ -127,10 +127,10 @@ The dev server uses a fixed port (`strictPort`). If port 5173 is already in use,
 Stop the dev server with `Ctrl+C`, then stop Supabase:
 
 ```bash
-supabase stop
+npm exec -- supabase stop
 ```
 
-Your local data is kept. The next `supabase start` is much faster.
+Your local data is kept. The next `npm exec -- supabase start` is much faster.
 
 ---
 
@@ -150,7 +150,7 @@ npm run test:watch -w web    # re-run on every file change
 These run the SQL tests in `supabase/tests/` against the local database. Supabase must be running.
 
 ```bash
-supabase test db
+npm exec -- supabase test db
 ```
 
 Every test runs inside a transaction that is rolled back, so the tests do not change your local data.
@@ -174,14 +174,14 @@ npm install <package> -w web # add a dependency to the web app
 ### Database
 
 ```bash
-supabase status              # show local URLs and keys
-supabase migration new <name> # create a new, empty migration file in supabase/migrations/
-supabase migration up        # apply migrations that have not run yet
-supabase db reset            # wipe the local database, re-run all migrations and reload the seed
-supabase stop                # stop the local Supabase containers
+npm exec -- supabase status               # show local URLs and keys
+npm exec -- supabase migration new <name> # create a migration in supabase/migrations/
+npm exec -- supabase migration up         # apply migrations that have not run yet
+npm exec -- supabase db reset             # rebuild the database and reload the seed
+npm exec -- supabase stop                 # stop the local Supabase containers
 ```
 
-After `supabase db reset` the anonymous users are deleted too. The web app notices its old session is no longer valid and signs in again on its own, so you only need to refresh the page.
+After `npm exec -- supabase db reset` the anonymous users are deleted too. The web app notices its old session is no longer valid and signs in again on its own, so you only need to refresh the page.
 
 ---
 
@@ -194,7 +194,7 @@ bali-street-info/
 │   ├── config.toml              # local Supabase configuration (ports, seed path, ...)
 │   ├── migrations/              # database schema and RPC functions, applied in order
 │   ├── seed/                    # Bali street data from OpenStreetMap (ODbL)
-│   └── tests/                   # pgTAP database tests (supabase test db)
+│   └── tests/                   # pgTAP database tests (npm exec -- supabase test db)
 └── web/
     ├── .env.example             # template for web/.env.local
     ├── vite.config.ts           # Vite and Vitest configuration
@@ -225,8 +225,9 @@ bali-street-info/
 
 | Problem | Fix |
 | --- | --- |
-| `supabase start` fails with a Docker error | Start Docker Desktop and wait until it says it is running, then try again. |
-| `supabase start` says a port is already allocated | Another Supabase project is using the same ports. Stop it with `supabase stop --project-id <other-project>` or change the ports in `supabase/config.toml`. |
-| The map loads but shows no data, or the browser console shows `Invalid API key` | Check `web/.env.local`: the URL and key must match `supabase status`. Restart `npm run dev -w web` after you change it. |
+| `npm exec -- supabase start` cannot pull `postgrest:v17.1` | Run `npm install` again; the project requires CLI 3.8+, which uses the published `v17.1-middleware` image. Avoid an older global `supabase` command by using `npm exec`. |
+| `npm exec -- supabase start` fails with a Docker error | Start Docker Desktop and wait until it says it is running, then try again. |
+| `npm exec -- supabase start` says a port is already allocated | Another Supabase project is using the same ports. Stop it with `npm exec -- supabase stop --project-id <other-project>` or change the ports in `supabase/config.toml`. |
+| The map loads but shows no data, or the browser console shows `Invalid API key` | Check `web/.env.local`: the URL and key must match `npm exec -- supabase status`. Restart `npm run dev -w web` after you change it. |
 | `Port 5173 is already in use` | Stop the other process that uses port 5173. |
-| You changed a migration but the database did not change | Run `supabase db reset` to rebuild the local database from all migrations. |
+| You changed a migration but the database did not change | Run `npm exec -- supabase db reset` to rebuild the local database from all migrations. |
