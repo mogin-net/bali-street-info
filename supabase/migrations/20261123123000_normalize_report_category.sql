@@ -54,10 +54,10 @@ BEGIN
         auth.uid(), COALESCE(NULLIF(lower(BTRIM(p_category)), ''), 'lainnya'),
         COALESCE(p_is_car_forbidden, TRUE), COALESCE(p_is_motorcycle_forbidden, TRUE),
         NULLIF(BTRIM(p_description), ''), 'closed',
-        ST_SetSRID(ST_MakePoint(p_start_lng, p_start_lat), 4326),
-        ST_SetSRID(ST_MakePoint(p_end_lng, p_end_lat), 4326),
-        ST_GeomFromGeoJSON((v_route->'snapped_start')::TEXT),
-        ST_GeomFromGeoJSON((v_route->'snapped_end')::TEXT),
+        extensions.ST_SetSRID(extensions.ST_MakePoint(p_start_lng, p_start_lat), 4326),
+        extensions.ST_SetSRID(extensions.ST_MakePoint(p_end_lng, p_end_lat), 4326),
+        extensions.ST_GeomFromGeoJSON((v_route->'snapped_start')::TEXT),
+        extensions.ST_GeomFromGeoJSON((v_route->'snapped_end')::TEXT),
         (v_route->>'start_snap_distance_m')::DOUBLE PRECISION,
         (v_route->>'end_snap_distance_m')::DOUBLE PRECISION,
         v_version
@@ -73,7 +73,7 @@ BEGIN
             (v_segment->>'end_fraction')::DOUBLE PRECISION,
             (v_segment->>'segment_order')::INTEGER,
             (v_segment->>'is_reversed')::BOOLEAN,
-            ST_SetSRID(ST_GeomFromGeoJSON((v_segment->'geometry')::TEXT), 4326)
+            extensions.ST_SetSRID(extensions.ST_GeomFromGeoJSON((v_segment->'geometry')::TEXT), 4326)
         );
     END LOOP;
     RETURN v_report;

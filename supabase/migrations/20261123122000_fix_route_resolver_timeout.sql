@@ -14,9 +14,9 @@ SECURITY DEFINER
 SET search_path = pg_catalog, public, extensions, pg_temp
 AS $$
 DECLARE
-    v_start GEOMETRY(Point, 4326);
-    v_end GEOMETRY(Point, 4326);
-    v_bbox GEOMETRY;
+    v_start extensions.GEOMETRY(Point, 4326);
+    v_end extensions.GEOMETRY(Point, 4326);
+    v_bbox extensions.GEOMETRY;
     v_source BIGINT;
     v_target BIGINT;
     v_current BIGINT;
@@ -27,8 +27,8 @@ DECLARE
     v_end_near_count INTEGER;
     v_start_candidate_count INTEGER;
     v_end_candidate_count INTEGER;
-    v_start_snap GEOMETRY(Point, 4326);
-    v_end_snap GEOMETRY(Point, 4326);
+    v_start_snap extensions.GEOMETRY(Point, 4326);
+    v_end_snap extensions.GEOMETRY(Point, 4326);
     v_start_distance DOUBLE PRECISION;
     v_end_distance DOUBLE PRECISION;
     v_start_alternative_distance DOUBLE PRECISION;
@@ -54,11 +54,11 @@ BEGIN
         RAISE EXCEPTION USING ERRCODE = 'P1001', MESSAGE = 'Koordinat lokasi tidak valid';
     END IF;
 
-    v_start := ST_SetSRID(ST_MakePoint(p_start_lng, p_start_lat), 4326);
-    v_end := ST_SetSRID(ST_MakePoint(p_end_lng, p_end_lat), 4326);
+    v_start := extensions.ST_SetSRID(extensions.ST_MakePoint(p_start_lng, p_start_lat), 4326);
+    v_end := extensions.ST_SetSRID(extensions.ST_MakePoint(p_end_lng, p_end_lat), 4326);
     -- shortcut: routes needing a detour > ~1.1 km (0.01 deg) outside the
     -- endpoints' box fail with P1005; widen the margin or retry if that shows up.
-    v_bbox := ST_Expand(ST_MakeLine(v_start, v_end), 0.01);
+    v_bbox := extensions.ST_Expand(extensions.ST_MakeLine(v_start, v_end), 0.01);
 
     -- A connection can execute more than one resolver call in a transaction
     -- (for example, a save immediately following a preview in a test).
@@ -73,7 +73,7 @@ BEGIN
     IF NOT EXISTS (
         SELECT 1 FROM public.streets AS s
         WHERE cardinality(s.osm_node_ids) >= 2
-          AND cardinality(s.osm_node_ids) = ST_NPoints(s.coordinates)
+          AND cardinality(s.osm_node_ids) = extensions.ST_NPoints(s.coordinates)
     ) THEN
         RAISE LOG 'street route rejected: OSM topology unavailable; start=(%,%) end=(%,%)', p_start_lat, p_start_lng, p_end_lat, p_end_lng;
         RAISE EXCEPTION USING ERRCODE = 'P1004', MESSAGE = 'Jaringan OSM belum siap. Impor ulang data jalan terlebih dahulu.';
@@ -82,23 +82,23 @@ BEGIN
     CREATE TEMP TABLE _route_start_candidates ON COMMIT DROP AS
     SELECT s.uuid AS street_uuid, s.osm_way_id, s.name, s.coordinates,
            s.osm_node_ids,
-           ST_LineLocatePoint(s.coordinates, ST_ClosestPoint(s.coordinates, v_start)) AS fraction,
-           ST_ClosestPoint(s.coordinates, v_start)::GEOMETRY(Point, 4326) AS snapped,
-           ST_Distance(s.coordinates::GEOGRAPHY, v_start::GEOGRAPHY) AS distance_m
+           extensions.ST_LineLocatePoint(s.coordinates, extensions.ST_ClosestPoint(s.coordinates, v_start)) AS fraction,
+           extensions.ST_ClosestPoint(s.coordinates, v_start)::extensions.GEOMETRY(Point, 4326) AS snapped,
+           extensions.ST_Distance(s.coordinates::extensions.GEOGRAPHY, v_start::extensions.GEOGRAPHY) AS distance_m
     FROM public.streets AS s
     -- The && box (~110 m) lets the GIST index prefilter before the geography check.
-    WHERE s.coordinates && ST_Expand(v_start, 0.001)
-      AND ST_DWithin(s.coordinates::GEOGRAPHY, v_start::GEOGRAPHY, 50);
+    WHERE s.coordinates && extensions.ST_Expand(v_start, 0.001)
+      AND extensions.ST_DWithin(s.coordinates::extensions.GEOGRAPHY, v_start::extensions.GEOGRAPHY, 50);
 
     CREATE TEMP TABLE _route_end_candidates ON COMMIT DROP AS
     SELECT s.uuid AS street_uuid, s.osm_way_id, s.name, s.coordinates,
            s.osm_node_ids,
-           ST_LineLocatePoint(s.coordinates, ST_ClosestPoint(s.coordinates, v_end)) AS fraction,
-           ST_ClosestPoint(s.coordinates, v_end)::GEOMETRY(Point, 4326) AS snapped,
-           ST_Distance(s.coordinates::GEOGRAPHY, v_end::GEOGRAPHY) AS distance_m
+           extensions.ST_LineLocatePoint(s.coordinates, extensions.ST_ClosestPoint(s.coordinates, v_end)) AS fraction,
+           extensions.ST_ClosestPoint(s.coordinates, v_end)::extensions.GEOMETRY(Point, 4326) AS snapped,
+           extensions.ST_Distance(s.coordinates::extensions.GEOGRAPHY, v_end::extensions.GEOGRAPHY) AS distance_m
     FROM public.streets AS s
-    WHERE s.coordinates && ST_Expand(v_end, 0.001)
-      AND ST_DWithin(s.coordinates::GEOGRAPHY, v_end::GEOGRAPHY, 50);
+    WHERE s.coordinates && extensions.ST_Expand(v_end, 0.001)
+      AND extensions.ST_DWithin(s.coordinates::extensions.GEOGRAPHY, v_end::extensions.GEOGRAPHY, 50);
 
     SELECT count(*) INTO v_start_near_count FROM pg_temp._route_start_candidates;
     SELECT count(*) INTO v_end_near_count FROM pg_temp._route_end_candidates;
@@ -147,7 +147,7 @@ BEGIN
         fraction_to DOUBLE PRECISION NOT NULL,
         -- ST_LineSubstring returns a Point when a snap lands exactly on a node;
         -- those zero-length edges are dropped before segments are built.
-        geom GEOMETRY NOT NULL
+        geom extensions.GEOMETRY NOT NULL
     ) ON COMMIT DROP;
 
     -- Each consecutive OSM node pair is a graph edge; crossings without a
@@ -155,21 +155,21 @@ BEGIN
     INSERT INTO pg_temp._route_edges
         (source, target, cost, street_uuid, osm_way_id, street_name, fraction_from, fraction_to, geom)
     SELECT e.node_a, e.node_b,
-           ST_Distance(e.point_a::GEOGRAPHY, e.point_b::GEOGRAPHY),
+           extensions.ST_Distance(e.point_a::extensions.GEOGRAPHY, e.point_b::extensions.GEOGRAPHY),
            e.uuid, e.osm_way_id, e.name, e.fraction_a, e.fraction_b,
-           ST_MakeLine(e.point_a, e.point_b)
+           extensions.ST_MakeLine(e.point_a, e.point_b)
     FROM (
         SELECT s.uuid, s.osm_way_id, s.name,
                s.osm_node_ids[i] AS node_a, s.osm_node_ids[i + 1] AS node_b,
-               ST_PointN(s.coordinates, i)::GEOMETRY(Point, 4326) AS point_a,
-               ST_PointN(s.coordinates, i + 1)::GEOMETRY(Point, 4326) AS point_b,
-               ST_LineLocatePoint(s.coordinates, ST_PointN(s.coordinates, i)) AS fraction_a,
-               ST_LineLocatePoint(s.coordinates, ST_PointN(s.coordinates, i + 1)) AS fraction_b
+               extensions.ST_PointN(s.coordinates, i)::extensions.GEOMETRY(Point, 4326) AS point_a,
+               extensions.ST_PointN(s.coordinates, i + 1)::extensions.GEOMETRY(Point, 4326) AS point_b,
+               extensions.ST_LineLocatePoint(s.coordinates, extensions.ST_PointN(s.coordinates, i)) AS fraction_a,
+               extensions.ST_LineLocatePoint(s.coordinates, extensions.ST_PointN(s.coordinates, i + 1)) AS fraction_b
         FROM public.streets AS s
         CROSS JOIN LATERAL generate_series(1, cardinality(s.osm_node_ids) - 1) AS g(i)
         WHERE s.coordinates && v_bbox
           AND cardinality(s.osm_node_ids) >= 2
-          AND cardinality(s.osm_node_ids) = ST_NPoints(s.coordinates)
+          AND cardinality(s.osm_node_ids) = extensions.ST_NPoints(s.coordinates)
     ) AS e
     JOIN public.streets AS s ON s.uuid = e.uuid
     WHERE e.node_a <> e.node_b
@@ -178,7 +178,7 @@ BEGIN
     INSERT INTO pg_temp._route_edges
         (source, target, cost, street_uuid, osm_way_id, street_name, fraction_from, fraction_to, geom)
     SELECT target, source, cost, street_uuid, osm_way_id, street_name,
-           fraction_to, fraction_from, ST_Reverse(geom)
+           fraction_to, fraction_from, extensions.ST_Reverse(geom)
     FROM pg_temp._route_edges
     ORDER BY id;
 
@@ -187,41 +187,41 @@ BEGIN
     INSERT INTO pg_temp._route_edges
         (source, target, cost, street_uuid, osm_way_id, street_name, fraction_from, fraction_to, geom)
     SELECT v_source, c.osm_node_ids[g.i],
-           c.distance_m + ST_Length(ST_LineSubstring(c.coordinates,
-               LEAST(c.fraction, f.node_fraction), GREATEST(c.fraction, f.node_fraction))::GEOGRAPHY),
+           c.distance_m + extensions.ST_Length(extensions.ST_LineSubstring(c.coordinates,
+               LEAST(c.fraction, f.node_fraction), GREATEST(c.fraction, f.node_fraction))::extensions.GEOGRAPHY),
            c.street_uuid, c.osm_way_id, c.name, c.fraction, f.node_fraction,
            CASE WHEN c.fraction <= f.node_fraction
-                THEN ST_LineSubstring(c.coordinates, c.fraction, f.node_fraction)
-                ELSE ST_Reverse(ST_LineSubstring(c.coordinates, f.node_fraction, c.fraction)) END
+                THEN extensions.ST_LineSubstring(c.coordinates, c.fraction, f.node_fraction)
+                ELSE extensions.ST_Reverse(extensions.ST_LineSubstring(c.coordinates, f.node_fraction, c.fraction)) END
     FROM pg_temp._route_start_candidates AS c
     CROSS JOIN LATERAL generate_subscripts(c.osm_node_ids, 1) AS g(i)
-    CROSS JOIN LATERAL (SELECT ST_LineLocatePoint(c.coordinates, ST_PointN(c.coordinates, g.i)) AS node_fraction) AS f
+    CROSS JOIN LATERAL (SELECT extensions.ST_LineLocatePoint(c.coordinates, extensions.ST_PointN(c.coordinates, g.i)) AS node_fraction) AS f
     ORDER BY c.osm_way_id, g.i;
 
     INSERT INTO pg_temp._route_edges
         (source, target, cost, street_uuid, osm_way_id, street_name, fraction_from, fraction_to, geom)
     SELECT c.osm_node_ids[g.i], v_target,
-           c.distance_m + ST_Length(ST_LineSubstring(c.coordinates,
-               LEAST(c.fraction, f.node_fraction), GREATEST(c.fraction, f.node_fraction))::GEOGRAPHY),
+           c.distance_m + extensions.ST_Length(extensions.ST_LineSubstring(c.coordinates,
+               LEAST(c.fraction, f.node_fraction), GREATEST(c.fraction, f.node_fraction))::extensions.GEOGRAPHY),
            c.street_uuid, c.osm_way_id, c.name, f.node_fraction, c.fraction,
            CASE WHEN f.node_fraction <= c.fraction
-                THEN ST_LineSubstring(c.coordinates, f.node_fraction, c.fraction)
-                ELSE ST_Reverse(ST_LineSubstring(c.coordinates, c.fraction, f.node_fraction)) END
+                THEN extensions.ST_LineSubstring(c.coordinates, f.node_fraction, c.fraction)
+                ELSE extensions.ST_Reverse(extensions.ST_LineSubstring(c.coordinates, c.fraction, f.node_fraction)) END
     FROM pg_temp._route_end_candidates AS c
     CROSS JOIN LATERAL generate_subscripts(c.osm_node_ids, 1) AS g(i)
-    CROSS JOIN LATERAL (SELECT ST_LineLocatePoint(c.coordinates, ST_PointN(c.coordinates, g.i)) AS node_fraction) AS f
+    CROSS JOIN LATERAL (SELECT extensions.ST_LineLocatePoint(c.coordinates, extensions.ST_PointN(c.coordinates, g.i)) AS node_fraction) AS f
     ORDER BY c.osm_way_id, g.i;
 
     -- Same-Way reports can use the direct portion without routing to a vertex.
     INSERT INTO pg_temp._route_edges
         (source, target, cost, street_uuid, osm_way_id, street_name, fraction_from, fraction_to, geom)
     SELECT v_source, v_target,
-           a.distance_m + b.distance_m + ST_Length(ST_LineSubstring(a.coordinates,
-               LEAST(a.fraction, b.fraction), GREATEST(a.fraction, b.fraction))::GEOGRAPHY),
+           a.distance_m + b.distance_m + extensions.ST_Length(extensions.ST_LineSubstring(a.coordinates,
+               LEAST(a.fraction, b.fraction), GREATEST(a.fraction, b.fraction))::extensions.GEOGRAPHY),
            a.street_uuid, a.osm_way_id, a.name, a.fraction, b.fraction,
            CASE WHEN a.fraction <= b.fraction
-                THEN ST_LineSubstring(a.coordinates, a.fraction, b.fraction)
-                ELSE ST_Reverse(ST_LineSubstring(a.coordinates, b.fraction, a.fraction)) END
+                THEN extensions.ST_LineSubstring(a.coordinates, a.fraction, b.fraction)
+                ELSE extensions.ST_Reverse(extensions.ST_LineSubstring(a.coordinates, b.fraction, a.fraction)) END
     FROM pg_temp._route_start_candidates AS a
     JOIN pg_temp._route_end_candidates AS b ON b.street_uuid = a.street_uuid
     ORDER BY a.osm_way_id;
@@ -294,7 +294,7 @@ BEGIN
 
     -- Use the endpoint candidate actually chosen by the network path, not
     -- merely the nearest candidate considered during discovery.
-    SELECT ST_LineInterpolatePoint(s.coordinates, e.fraction_from), s.distance_m,
+    SELECT extensions.ST_LineInterpolatePoint(s.coordinates, e.fraction_from), s.distance_m,
            s.osm_way_id, s.name, e.fraction_from
     INTO v_start_snap, v_start_distance, v_start_way_id, v_start_name, v_start_fraction
     FROM pg_temp._route_path AS p
@@ -304,7 +304,7 @@ BEGIN
     ORDER BY p.reverse_order DESC
     LIMIT 1;
 
-    SELECT ST_LineInterpolatePoint(s.coordinates, e.fraction_to), s.distance_m,
+    SELECT extensions.ST_LineInterpolatePoint(s.coordinates, e.fraction_to), s.distance_m,
            s.osm_way_id, s.name, e.fraction_to
     INTO v_end_snap, v_end_distance, v_end_way_id, v_end_name, v_end_fraction
     FROM pg_temp._route_path AS p
@@ -322,7 +322,7 @@ BEGIN
     JOIN pg_temp._route_edges AS e ON e.id = p.edge_id
     WHERE abs(e.fraction_to - e.fraction_from) > 1e-12;
 
-    SELECT COALESCE(sum(ST_Length(geom::GEOGRAPHY)), 0) INTO v_route_length
+    SELECT COALESCE(sum(extensions.ST_Length(geom::extensions.GEOGRAPHY)), 0) INTO v_route_length
     FROM pg_temp._route_ordered;
     WITH boundaries AS (
         SELECT o.*,
@@ -341,7 +341,7 @@ BEGIN
                (array_agg(street_name ORDER BY step))[1] AS street_name,
                (array_agg(fraction_from ORDER BY step))[1] AS first_fraction,
                (array_agg(fraction_to ORDER BY step DESC))[1] AS last_fraction,
-               ST_MakeLine(geom ORDER BY step) AS geom
+               extensions.ST_MakeLine(geom ORDER BY step) AS geom
         FROM grouped
         GROUP BY group_id
     ), numbered_segments AS (
@@ -357,28 +357,28 @@ BEGIN
         'start_fraction', LEAST(first_fraction, last_fraction),
         'end_fraction', GREATEST(first_fraction, last_fraction),
         'is_reversed', first_fraction > last_fraction,
-        'geometry', ST_AsGeoJSON(geom)::JSONB
+        'geometry', extensions.ST_AsGeoJSON(geom)::JSONB
     ) ORDER BY first_step), '[]'::JSONB)
     INTO v_segments FROM numbered_segments;
     IF jsonb_array_length(v_segments) = 0 THEN
         RAISE EXCEPTION USING ERRCODE = 'P1005', MESSAGE = 'Jalur yang ditemukan tidak memiliki segmen jalan yang dapat disimpan.';
     END IF;
     v_route_signature := md5(
-        v_segments::TEXT || ST_AsEWKT(v_start_snap) || ST_AsEWKT(v_end_snap) || v_network_version::TEXT
+        v_segments::TEXT || extensions.ST_AsEWKT(v_start_snap) || extensions.ST_AsEWKT(v_end_snap) || v_network_version::TEXT
     );
 
     RAISE LOG 'street route resolved: start=(%,%) snapped=(%,%) distance_m=% way=% fraction=% candidates=% alternative_distance_m=%; end=(%,%) snapped=(%,%) distance_m=% way=% fraction=% candidates=% alternative_distance_m=%; route_length_m=% segments=% network_version=%',
-        p_start_lat, p_start_lng, ST_Y(v_start_snap), ST_X(v_start_snap),
+        p_start_lat, p_start_lng, extensions.ST_Y(v_start_snap), extensions.ST_X(v_start_snap),
         v_start_distance, v_start_way_id, v_start_fraction, v_start_candidate_count, v_start_alternative_distance,
-        p_end_lat, p_end_lng, ST_Y(v_end_snap), ST_X(v_end_snap),
+        p_end_lat, p_end_lng, extensions.ST_Y(v_end_snap), extensions.ST_X(v_end_snap),
         v_end_distance, v_end_way_id, v_end_fraction, v_end_candidate_count, v_end_alternative_distance,
         v_route_length, jsonb_array_length(v_segments), v_network_version;
 
     RETURN jsonb_build_object(
-        'original_start', ST_AsGeoJSON(v_start)::JSONB,
-        'original_end', ST_AsGeoJSON(v_end)::JSONB,
-        'snapped_start', ST_AsGeoJSON(v_start_snap)::JSONB,
-        'snapped_end', ST_AsGeoJSON(v_end_snap)::JSONB,
+        'original_start', extensions.ST_AsGeoJSON(v_start)::JSONB,
+        'original_end', extensions.ST_AsGeoJSON(v_end)::JSONB,
+        'snapped_start', extensions.ST_AsGeoJSON(v_start_snap)::JSONB,
+        'snapped_end', extensions.ST_AsGeoJSON(v_end_snap)::JSONB,
         'start_street_name', COALESCE(NULLIF(v_start_name, ''), 'Jalan tanpa nama'),
         'end_street_name', COALESCE(NULLIF(v_end_name, ''), 'Jalan tanpa nama'),
         'start_snap_distance_m', v_start_distance,

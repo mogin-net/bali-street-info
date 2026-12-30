@@ -33,7 +33,7 @@ AS $$
                r.snapped_start_point, r.snapped_end_point,
                s.uuid AS street_id, s.name AS street_name,
                COALESCE(rs.geometry_snapshot,
-                   ST_LineSubstring(s.coordinates, rs.start_fraction, rs.end_fraction)) AS route_geom
+                   extensions.ST_LineSubstring(s.coordinates, rs.start_fraction, rs.end_fraction)) AS route_geom
         FROM public.report_street_segments AS rs
         JOIN public.streets AS s ON s.uuid = rs.street_uuid
         JOIN public.reports AS r ON r.uuid = rs.report_uuid
@@ -62,12 +62,12 @@ AS $$
     )
     SELECT street_id, street_name, report_id, uuid, segment_order,
            status, category,
-           ST_AsGeoJSON(route_geom)::JSONB,
-           ST_AsGeoJSON(ST_LineInterpolatePoint(route_geom, 0.5))::JSONB,
-           CASE WHEN first_segment = 1 THEN ST_AsGeoJSON(COALESCE(
-               snapped_start_point, ST_StartPoint(route_geom)))::JSONB END,
-           CASE WHEN last_segment = 1 THEN ST_AsGeoJSON(COALESCE(
-               snapped_end_point, ST_EndPoint(route_geom)))::JSONB END
+           extensions.ST_AsGeoJSON(route_geom)::JSONB,
+           extensions.ST_AsGeoJSON(extensions.ST_LineInterpolatePoint(route_geom, 0.5))::JSONB,
+           CASE WHEN first_segment = 1 THEN extensions.ST_AsGeoJSON(COALESCE(
+               snapped_start_point, extensions.ST_StartPoint(route_geom)))::JSONB END,
+           CASE WHEN last_segment = 1 THEN extensions.ST_AsGeoJSON(COALESCE(
+               snapped_end_point, extensions.ST_EndPoint(route_geom)))::JSONB END
     FROM marked;
 $$;
 

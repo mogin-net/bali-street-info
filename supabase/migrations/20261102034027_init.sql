@@ -25,7 +25,7 @@ CREATE TABLE public.streets (
 
     name VARCHAR(150),
 
-    coordinates GEOMETRY(LINESTRING, 4326) NOT NULL,
+    coordinates extensions.GEOMETRY(LINESTRING, 4326) NOT NULL,
 
     dt_created TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 
